@@ -20,6 +20,34 @@ ZeTer OS — не отдельная операционная система и 
 
 > **Состояние проекта.** Готовые Windows-сборки опубликованы как **Prerelease** (предварительные версии). Перед обновлением или переносом сохраняйте данные. Версия исходников определяется в [`app/js/core/version.js`](app/js/core/version.js); она может отличаться от последнего [Windows-релиза](https://github.com/zeter1/ZeTer-OS/releases) и версии сайта на uCoz.
 
+## Скриншоты
+
+Шесть кадров браузерного интерфейса ZeTer OS с учебным проектом «Сайт мастерской». Нажмите на снимок, чтобы открыть его в полном размере.
+
+**Рабочий стол и меню «Пуск»**
+
+[![Рабочий стол и открытое меню «Пуск»](docs/images/zeter-os/01-desktop.jpg)](docs/images/zeter-os/01-desktop.jpg)
+
+**Доска задач**
+
+[![Доска задач проекта «Сайт мастерской»](docs/images/zeter-os/02-task-board.jpg)](docs/images/zeter-os/02-task-board.jpg)
+
+**Обзор проекта**
+
+[![Сроки и ход выполнения проекта](docs/images/zeter-os/03-project-overview.jpg)](docs/images/zeter-os/03-project-overview.jpg)
+
+**Календарь**
+
+[![Календарь со встречами и этапами проекта](docs/images/zeter-os/04-calendar.jpg)](docs/images/zeter-os/04-calendar.jpg)
+
+**Проводник**
+
+[![Папка с материалами учебного проекта](docs/images/zeter-os/05-file-explorer.jpg)](docs/images/zeter-os/05-file-explorer.jpg)
+
+**Форматирование текста**
+
+[![Выделенная строка и панель форматирования текста](docs/images/zeter-os/06-text-formatting.jpg)](docs/images/zeter-os/06-text-formatting.jpg)
+
 ## Содержание
 
 - [Быстрый старт](#быстрый-старт)
