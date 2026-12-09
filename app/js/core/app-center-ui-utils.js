@@ -23,8 +23,8 @@
     return appEntries.map(([id, app]) => ({
       id,
       icon: app.icon,
-      name: app.name,
-      description: app.description || "",
+      name: window.ZETER_LOCALIZATION?.t(app.name) ?? app.name,
+      description: window.ZETER_LOCALIZATION?.staticText(app.description || "") ?? (app.description || ""),
       installed: Boolean(isInstalled(id))
     }));
   }
@@ -103,7 +103,7 @@
         return true;
       } catch (error) {
         const state = getState();
-        if (state.fs?.[shortcutId]) delete state.fs[shortcutId];
+        if ((Object.getOwnPropertyDescriptor(state.fs ?? {}, shortcutId)?.value)) delete state.fs[shortcutId];
         renderAllFileSurfaces();
         refreshWindows();
         toast("Приложение не установлено", error?.message || "Не удалось сохранить изменения.");
@@ -129,7 +129,7 @@
         return false;
       }
       saveInFlight = true;
-      const removed = ids.map(id => [id, state.fs[id]]);
+      const removed = ids.map(id => [id, (Object.getOwnPropertyDescriptor(state.fs ?? {}, id)?.value)]);
       ids.forEach(id => delete state.fs[id]);
       try {
         await Promise.resolve(saveState());
@@ -138,7 +138,7 @@
         toast("Приложение удалено", app.name);
         return true;
       } catch (error) {
-        removed.forEach(([id, item]) => { state.fs[id] = item; });
+        removed.forEach(([id, item]) => { Object.defineProperty(state.fs, id, { value: item, enumerable: true, writable: true, configurable: true }); });
         renderAllFileSurfaces();
         refreshWindows();
         toast("Приложение не удалено", error?.message || "Не удалось сохранить изменения.");

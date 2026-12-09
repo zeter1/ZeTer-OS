@@ -90,7 +90,7 @@
       throw new Error("Шаблон окна повреждён: не найдены .window-icon/.window-title/.window-body");
     }
     icon.textContent = app.icon;
-    title.textContent = typeof app.title === "function" ? app.title(params) : app.name;
+    title.textContent = typeof app.title === "function" ? app.title(params) : (window.ZETER_LOCALIZATION?.t(app.name) ?? app.name);
 
     let bodyNode;
     try {
@@ -428,7 +428,7 @@
     }
 
     function addTaskbarApp(winId, app) {
-      const button = createRunningTaskbarButton({ winId, name: app.name, icon: app.icon });
+      const button = createRunningTaskbarButton({ winId, name: window.ZETER_LOCALIZATION?.t(app.name) ?? app.name, icon: app.icon });
       if (!button) return null;
       button.addEventListener("click", () => {
         const record = getWindows().get(winId);
@@ -454,7 +454,7 @@
       const app = getApps()[record.appId];
       if (!body || !app) return false;
       const title = windowTitleEl(record.el);
-      if (title) title.textContent = typeof app.title === "function" ? app.title(record.params || {}) : app.name;
+      if (title) title.textContent = typeof app.title === "function" ? app.title(record.params || {}) : (window.ZETER_LOCALIZATION?.t(app.name) ?? app.name);
       body.querySelector?.("[data-settings-root]")?.disposeSettingsView?.();
       body.innerHTML = "";
       const bodyNode = app.render(record.params, winId);

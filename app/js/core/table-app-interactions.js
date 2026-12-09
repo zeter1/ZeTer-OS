@@ -186,7 +186,7 @@
         itemId = createItem("table", "Новая таблица.table", getDesktopRoot(), 120, 120, { table: makeDefaultTableData(), content: "", extension: "table" });
         params.itemId = itemId;
       }
-      const item = state.fs[itemId];
+      const item = (Object.getOwnPropertyDescriptor(state.fs ?? {}, itemId)?.value);
       item.table = normalizeTableData(item.table || item);
       item.content = tableToCSV(item);
 
@@ -276,7 +276,7 @@
         if (runStructureAction(action, { getPage, draw, save, setActive, toast })) return;
         runFileAction(action, {
           item, getTable, getCurrentTable: () => item.table, draw, save,
-          isCurrent: () => root.isConnected && getState().fs[item.id] === item,
+          isCurrent: () => root.isConnected && (Object.getOwnPropertyDescriptor(getState().fs ?? {}, item.id)?.value) === item,
           downloadXlsx: (currentItem, table) => {
             const base = ensureTableFileName(currentItem.name).replace(/\.(table|csv|xlsx)$/i, "");
             const fileName = `${base}.xlsx`;

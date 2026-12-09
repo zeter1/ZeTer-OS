@@ -263,3 +263,24 @@
 @media (prefers-reduced-motion: reduce) {
   .training-human-cursor { transition: none; animation: none; }
 }
+
+/* Locale picker: keep the choice visible before setup, with native language names. */
+.first-run-language { display: grid; gap: 8px; margin: 18px 36px 0; max-width: 360px; }
+.first-run-language .first-run-field { margin: 0; min-width: 0; }
+.first-run-language input[type="search"] { min-height: 40px; }
+.first-run-language select { direction: ltr; text-align: start; }
+html[dir="rtl"] .first-run-card { text-align: start; }
+html[dir="rtl"] :is(.first-run-create,.first-run-secondary,.first-run-guide button,.first-run-tour-top button) { text-align: start; }
+html[dir="rtl"] .first-run-start { margin: 30px 0 30px 30px; }
+html[dir="rtl"] .first-run-arrow { margin-left: 0; margin-right: auto; }
+html[dir="rtl"] .first-run-arrow svg, html[dir="rtl"] .first-run-primary > svg { transform: scaleX(-1); }
+html[dir="rtl"] .first-run-path li::before { margin-right: 0; margin-left: 6px; }
+html[dir="rtl"] :is(.first-run-eyebrow,.first-run-step,.first-run-path > span) { letter-spacing: normal; }
+@media (max-width: 860px) {
+  .first-run-language { margin: 16px 26px 0; }
+  html[dir="rtl"] .first-run-start { margin: 25px 0 25px 20px; }
+}
+@media (max-width: 640px) {
+  .first-run-language { margin: 14px 20px 0; max-width: none; }
+  html[dir="rtl"] .first-run-start { margin: 0 14px 20px; }
+}

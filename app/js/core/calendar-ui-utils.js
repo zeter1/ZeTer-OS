@@ -32,20 +32,32 @@
     upsertCalendarEvent
   } = calendarUtils;
   const safeAttr = escapeHtml;
+  const locale = () => window.ZETER_LOCALIZATION?.language() || "ru-RU";
+  const tr = (key, fallback, params) => window.ZETER_LOCALIZATION?.t(key, params) ?? fallback;
+  const localizedHTML = (parts, ...values) => window.ZETER_LOCALIZATION?.html(parts, ...values) ?? parts.reduce((out, part, index) => out + (index ? String(values[index-1]) : "") + part, "");
+  const calendarLabel = (key, fallback) => escapeHtml(tr(key, fallback));
+  const categoryText = (key, fallback, params) => window.ZETER_LOCALIZATION?.t(key, params) ?? fallback.replace(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g, (token, name) => Object.hasOwn(params, name) ? String(params[name]) : token);
 
   const CALENDAR_WEEKDAY_NAMES = Object.freeze(["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]);
+  function calendarWeekdayNames(weekStart = "monday") {
+    const code = locale();
+    const names = /^ru(?:-|$)/i.test(code) ? CALENDAR_WEEKDAY_NAMES : Array.from({length: 7}, (_, index) =>
+      new Intl.DateTimeFormat(code, {weekday: "short", timeZone: "UTC", calendar: "gregory"}).format(new Date(Date.UTC(2024, 0, index + 1))));
+    return weekStart === "sunday" ? [names[6], ...names.slice(0, 6)] : [...names];
+  }
   const timeText = minute => minute === 1440 ? "24:00" : `${pad(Math.floor(minute / 60))}:${pad(minute % 60)}`;
-  const durationText = minutes => minutes > 0 ? `${Math.floor(minutes / 60) ? `${Math.floor(minutes / 60)} ч ` : ""}${minutes % 60 ? `${minutes % 60} мин` : ""}`.trim() : "Без времени";
-  const eventTimeText = event => event.allDay || !event.start ? "Весь день / без времени" : `${event.start}–${event.end || "…"}${event.endDate && event.endDate !== event.date ? ` (${event.date} → ${event.endDate})` : ""}`;
+  const durationText = minutes => minutes > 0 ? `${Math.floor(minutes / 60) ? `${Math.floor(minutes / 60)} ч ` : ""}${minutes % 60 ? `${minutes % 60} мин` : ""}`.trim() : tr("calendar.untimed", "Без времени");
+  const eventTimeText = event => event.allDay || !event.start ? tr("calendar.all_day_or_untimed", "Весь день / без времени") : `${event.start}–${event.end || "…"}${event.endDate && event.endDate !== event.date ? ` (${event.date} → ${event.endDate})` : ""}`;
   const eventAttrs = event => `data-edit-event="${safeAttr(event.eventId || event.id || "")}" data-occurrence-date="${safeAttr(event.occurrenceDate || event.date || "")}"`;
-  const categoryOptions = categories => `<option value="work">Работа</option><option value="personal">Личное</option><option value="health">Здоровье</option><option value="important">Важное</option>${(categories || []).map(category => `<option value="${safeAttr(category.id)}">${escapeHtml(category.icon ? `${category.icon} ${category.name}` : category.name)}</option>`).join("")}`;
+  const categoryOptions = categories => `<option value="work">${calendarLabel("calendar.category.work", "Работа")}</option><option value="personal">${calendarLabel("calendar.category.personal", "Личное")}</option><option value="health">${calendarLabel("calendar.category.health", "Здоровье")}</option><option value="important">${calendarLabel("calendar.category.important", "Важное")}</option>${(categories || []).map(category => `<option value="${safeAttr(category.id)}">${escapeHtml(category.icon ? `${category.icon} ${category.name}` : category.name)}</option>`).join("")}`;
   const categoryColor = (id, categories = []) => { const color = categories.find(category => category.id === id)?.color; return /^#[0-9a-f]{6}$/i.test(color || "") ? color : ""; };
   const categoryStyle = (id, categories = []) => { const color = categoryColor(id, categories); return color ? ` style="--calendar-category:${color}"` : ""; };
 
   function calendarShellHTML(desktopTitle = "Рабочий стол") {
-    return `<div class="workspace-note">Календарь · <b>${escapeHtml(desktopTitle)}</b></div>
-      <div class="calendar-toolbar"><div class="calendar-navigation"><button type="button" data-cal="prev" aria-label="Предыдущий период">←</button><button type="button" data-cal="today">Сегодня</button><button type="button" data-cal="next" aria-label="Следующий период">→</button></div><h2 class="calendar-title"></h2><div class="calendar-view-actions"><select data-view aria-label="Вид календаря"><option value="month">Месяц</option><option value="week">Неделя</option><option value="day">День</option><option value="agenda">Повестка</option></select><button type="button" class="app-btn primary" data-add-event="">+ Создать событие</button></div></div>
-      <div class="calendar-tools"><label class="calendar-search">Поиск<input type="search" data-calendar-search placeholder="Название, место, задача…"></label><div class="calendar-category-filter"><label>Категория<select data-calendar-category><option value="">Все категории</option>${categoryOptions()}</select></label><details class="calendar-category-manager"><summary class="calendar-category-settings-trigger">Настройки категории</summary><div class="calendar-category-body"><p data-category-settings-info>Выберите собственную категорию в списке рядом.</p><div class="calendar-category-settings-fields" data-category-settings-fields hidden><label>Название категории<input data-category-name maxlength="80"></label><label>Описание категории<textarea data-category-description maxlength="1000" rows="2" placeholder="Для каких событий эта категория?"></textarea></label><div class="two"><label>Цвет<input type="color" data-category-color value="#7aa8ff"></label><label>Значок<select data-category-icon>${dataNormalizers.CALENDAR_CATEGORY_ICONS.map(icon => `<option value="${safeAttr(icon)}">${escapeHtml(icon || "Без значка")}</option>`).join("")}</select></label></div><div class="event-actions"><button type="button" data-retry-category-settings hidden>Повторить сохранение</button><button type="button" data-discard-category-settings hidden>Отменить несохранённое</button></div><div class="calendar-category-removal" data-category-removal><p data-category-delete-info></p><label>Перенести события в<select data-category-replacement></select></label><button type="button" class="app-btn danger" data-delete-category>Удалить выбранную категорию</button></div></div><p data-category-status role="status"></p></div></details><details class="calendar-category-creator"><summary class="calendar-category-trigger">+ Создать категорию</summary><div class="calendar-category-create-body"><label>Название категории<input data-new-category-name maxlength="80"></label><label>Цвет<input type="color" data-new-category-color value="#7aa8ff"></label><button type="button" data-create-category>Создать категорию</button><p data-category-create-status role="status"></p></div></details></div><div class="calendar-project-filter"><label>Проект<select data-calendar-project><option value="">Все проекты</option></select></label><button type="button" data-project-settings>Настройки проекта</button><button type="button" data-create-project>+ Создать проект</button></div><details class="calendar-options"><summary>Параметры</summary><div class="calendar-options-body"><p>Рабочие часы — для расчёта свободного времени.</p><div class="two"><label>Начало<input data-work-start type="time" value="09:00"></label><label>Окончание<input data-work-end type="time" value="18:00"></label></div><label class="calendar-check"><input type="checkbox" data-show-deadlines checked> Сроки задач</label><button type="button" data-export-events>Скачать события JSON</button></div></details><p class="calendar-status" data-calendar-status role="status"></p></div>
+    const noIcon = tr("calendar.category.no_icon", "Без значка");
+    return localizedHTML`<div class="workspace-note">Календарь · <b>${escapeHtml(desktopTitle)}</b></div>
+      <div class="calendar-toolbar"><div class="calendar-navigation"><button type="button" data-cal="prev" aria-label="${calendarLabel("calendar.previous_period", "Предыдущий период")}">←</button><button type="button" data-cal="today">Сегодня</button><button type="button" data-cal="next" aria-label="${calendarLabel("calendar.next_period", "Следующий период")}">→</button></div><h2 class="calendar-title"></h2><div class="calendar-view-actions"><select data-view aria-label="${calendarLabel("calendar.view", "Вид календаря")}"><option value="month">Месяц</option><option value="week">Неделя</option><option value="day">День</option><option value="agenda">${calendarLabel("calendar.agenda", "Повестка")}</option></select><button type="button" class="app-btn primary" data-add-event="">+ ${calendarLabel("calendar.create_event", "Создать событие")}</button></div></div>
+      <div class="calendar-tools"><label class="calendar-search">Поиск<input type="search" data-calendar-search placeholder="Название, место, задача…"></label><div class="calendar-category-filter"><label>Категория<select data-calendar-category><option value="">${calendarLabel("legacy.all_categories", "Все категории")}</option>${categoryOptions()}</select></label><details class="calendar-category-manager"><summary class="calendar-category-settings-trigger">${calendarLabel("calendar.category.settings", "Настройки категории")}</summary><div class="calendar-category-body"><p data-category-settings-info>${calendarLabel("calendar.category.choose_custom", "Выберите собственную категорию в списке рядом.")}</p><div class="calendar-category-settings-fields" data-category-settings-fields hidden><label>${calendarLabel("calendar.category.name", "Название категории")}<input data-category-name maxlength="80"></label><label>${calendarLabel("calendar.category.description", "Описание категории")}<textarea data-category-description maxlength="1000" rows="2" placeholder="${calendarLabel("calendar.category.description_hint", "Для каких событий эта категория?")}"></textarea></label><div class="two"><label>${calendarLabel("calendar.category.color", "Цвет")}<input type="color" data-category-color value="#7aa8ff"></label><label>${calendarLabel("calendar.category.icon", "Значок")}<select data-category-icon>${dataNormalizers.CALENDAR_CATEGORY_ICONS.map(icon => `<option value="${safeAttr(icon)}">${escapeHtml(icon || noIcon)}</option>`).join("")}</select></label></div><div class="event-actions"><button type="button" data-retry-category-settings hidden>${calendarLabel("calendar.category.retry_save", "Повторить сохранение")}</button><button type="button" data-discard-category-settings hidden>Отменить несохранённое</button></div><div class="calendar-category-removal" data-category-removal><p data-category-delete-info></p><label>${calendarLabel("calendar.category.move_events", "Перенести события в")}<select data-category-replacement></select></label><button type="button" class="app-btn danger" data-delete-category>${calendarLabel("calendar.category.delete_selected", "Удалить выбранную категорию")}</button></div></div><p data-category-status role="status"></p></div></details><details class="calendar-category-creator"><summary class="calendar-category-trigger">+ ${calendarLabel("calendar.category.create", "Создать категорию")}</summary><div class="calendar-category-create-body"><label>${calendarLabel("calendar.category.name", "Название категории")}<input data-new-category-name maxlength="80"></label><label>${calendarLabel("calendar.category.color", "Цвет")}<input type="color" data-new-category-color value="#7aa8ff"></label><button type="button" data-create-category>${calendarLabel("calendar.category.create", "Создать категорию")}</button><p data-category-create-status role="status"></p></div></details></div><div class="calendar-project-filter"><label>Проект<select data-calendar-project><option value="">Все проекты</option></select></label><button type="button" data-project-settings>Настройки проекта</button><button type="button" data-create-project>+ Создать проект</button></div><details class="calendar-options"><summary>Параметры</summary><div class="calendar-options-body"><p>Рабочие часы — для расчёта свободного времени.</p><div class="two"><label>Начало<input data-work-start type="time" value="09:00"></label><label>Окончание<input data-work-end type="time" value="18:00"></label></div><label class="calendar-check"><input type="checkbox" data-show-deadlines checked> Сроки задач</label><button type="button" data-export-events>Скачать события JSON</button></div></details><p class="calendar-status" data-calendar-status role="status"></p></div>
       <div class="calendar-layout"><section class="calendar-main"><div class="calendar-agenda-range" hidden><label>С<input type="date" data-agenda-from></label><label>По<input type="date" data-agenda-to></label><span class="muted">До 366 дней</span></div><div class="calendar-board" aria-label="Планировщик"></div><p class="calendar-interaction-hint muted">Двойное нажатие на день — создать. На временной сетке выделите промежуток; событие можно перенести, нижний край — растянуть. Даты и время доступны в редакторе.</p></section><aside class="calendar-side"><section class="side-card calendar-selected-day-card"><h3 data-selected-heading>Выбранный день</h3><div class="calendar-day-summary"></div><div class="event-list"></div><div class="calendar-day-insights"></div></section></aside></div>`;
   }
 
@@ -95,7 +107,7 @@
 
   function calendarWeekdayHeaderHTML(name) { return `<div class="weekday">${escapeHtml(name)}</div>`; }
   function calendarEventChipHTML(event = {}, options = {}) {
-    return `<button type="button" class="event-chip ${normalizeCalendarCategory(event.category)}" ${eventAttrs(event)}${categoryStyle(event.category, options.categories)} title="${safeAttr(`${eventTimeText(event)} · ${event.title || ""}`)}"><span>${escapeHtml(event.allDay || !event.start ? "Весь день" : options.showEnd ? `${event.start}–${event.end}` : event.start)}</span> ${escapeHtml(event.title || "")}</button>`;
+    return `<button type="button" class="event-chip ${normalizeCalendarCategory(event.category)}" ${eventAttrs(event)}${categoryStyle(event.category, options.categories)} title="${safeAttr(`${eventTimeText(event)} · ${event.title || ""}`)}"><span>${escapeHtml(event.allDay || !event.start ? tr("calendar.all_day", "Весь день") : options.showEnd ? `${event.start}–${event.end}` : event.start)}</span> ${escapeHtml(event.title || "")}</button>`;
   }
   function calendarMonthDayHTML(dayNumber, events = [], options = {}) {
     const count = events.length + (options.tasks || []).length, max = 5;
@@ -105,20 +117,20 @@
   }
   function calendarMonthViewElement({ calendarDateISO = "", selectedISO = "", todayISOValue = "", eventsForDate = () => [], tasksForDate = () => [], categories = [], weekStart = "monday" } = {}) {
     const wrap = document.createElement("div"); wrap.className = "month-grid";
-    const names = weekStart === "sunday" ? ["Вс", ...CALENDAR_WEEKDAY_NAMES.slice(0, 6)] : CALENDAR_WEEKDAY_NAMES;
+    const names = calendarWeekdayNames(weekStart);
     names.forEach(name => { const header = document.createElement("div"); header.innerHTML = calendarWeekdayHeaderHTML(name); wrap.appendChild(header.firstElementChild); });
     const current = parseISO(calendarDateISO), month = current.getMonth(), start = startOfWeek(new Date(current.getFullYear(), month, 1), weekStart);
     for (let i = 0; i < 42; i++) {
       const day = addDays(start, i), iso = dateISO(day), cell = document.createElement("div");
       cell.className = `day-cell${day.getMonth() !== month ? " other" : ""}${iso === todayISOValue ? " today" : ""}${iso === selectedISO ? " selected" : ""}`;
       cell.dataset.day = iso; cell.tabIndex = iso === selectedISO ? 0 : -1; cell.setAttribute("role", "group");
-      cell.setAttribute("aria-label", day.toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" }));
+      cell.setAttribute("aria-label", day.toLocaleDateString(locale(), { calendar: "gregory", day: "numeric", month: "long", year: "numeric" }));
       cell.setAttribute("aria-current", iso === todayISOValue ? "date" : "false");
       cell.innerHTML = calendarMonthDayHTML(day.getDate(), eventsForDate(iso), { date: iso, tasks: tasksForDate(iso), categories }); wrap.appendChild(cell);
     }
     return wrap;
   }
-  function calendarWeekRowHTML(day, events = []) { return `<b>${escapeHtml(day.toLocaleDateString("ru-RU"))}</b><div>${events.map(event => calendarEventChipHTML(event)).join("")}</div>`; }
+  function calendarWeekRowHTML(day, events = []) { return `<b>${escapeHtml(day.toLocaleDateString(locale(), {calendar: "gregory"}))}</b><div>${events.map(event => calendarEventChipHTML(event)).join("")}</div>`; }
   function calendarDayHourHTML(hourLabel, events = []) { return `<b>${escapeHtml(hourLabel)}</b><div>${events.map(event => calendarEventChipHTML(event, { showEnd: true })).join("")}</div>`; }
   function calendarTimeGridElement(dates, eventsForDate, options = {}) {
     const wrap = document.createElement("div"); wrap.className = `calendar-time-grid ${dates.length > 1 ? "week-view" : "day-view"}`;
@@ -129,7 +141,7 @@
       const layout = calendarDayLayout(eventsForDate(iso), iso, options.preferences || {}), column = document.createElement("div");
       column.className = `calendar-time-column${iso === options.todayISOValue ? " today" : ""}`; column.dataset.day = iso;
       const deadlines = (options.tasksForDate?.(iso) || []).map(task => `<button type="button" class="calendar-task-deadline" data-open-task="${safeAttr(task.id)}">◇ ${escapeHtml(task.title)}</button>`).join("");
-      column.innerHTML = `<div class="calendar-time-column-head"><button type="button" data-select-day="${iso}" aria-label="Выбрать ${iso}">${escapeHtml(parseISO(iso).toLocaleDateString("ru-RU", { weekday: "short", day: "numeric", month: "short" }))}</button><div class="calendar-all-day">${layout.allDay.map(event => calendarEventChipHTML(event, options)).join("")}${deadlines}</div></div><div class="calendar-time-track" data-time-day="${iso}" aria-label="Время ${iso}">${Array.from({ length: 48 }, (_, slot) => `<button type="button" class="calendar-time-slot" data-time-slot="${slot * 30}" data-slot-date="${iso}" aria-label="Создать ${iso} в ${timeText(slot * 30)}"></button>`).join("")}${layout.segments.map(segment => {
+      column.innerHTML = `<div class="calendar-time-column-head"><button type="button" data-select-day="${iso}" aria-label="Выбрать ${iso}">${escapeHtml(parseISO(iso).toLocaleDateString(locale(), { calendar: "gregory", weekday: "short", day: "numeric", month: "short" }))}</button><div class="calendar-all-day">${layout.allDay.map(event => calendarEventChipHTML(event, options)).join("")}${deadlines}</div></div><div class="calendar-time-track" data-time-day="${iso}" aria-label="Время ${iso}">${Array.from({ length: 48 }, (_, slot) => `<button type="button" class="calendar-time-slot" data-time-slot="${slot * 30}" data-slot-date="${iso}" aria-label="Создать ${iso} в ${timeText(slot * 30)}"></button>`).join("")}${layout.segments.map(segment => {
         const color = categoryColor(segment.event.category, options.categories);
         return `<div class="calendar-timed-event ${normalizeCalendarCategory(segment.event.category)}" ${eventAttrs(segment.event)} role="button" tabindex="0" aria-label="${safeAttr(`${eventTimeText(segment.event)} ${segment.event.title}. Enter — изменить`)}" style="${color ? `--calendar-category:${color};` : ""}top:${segment.startMinute}px;height:${Math.max(18, segment.endMinute - segment.startMinute)}px;left:calc(${segment.lane / segment.lanes * 100}% + 2px);width:calc(${100 / segment.lanes}% - 4px)"><span class="calendar-timed-time">${segment.continuesBefore ? "↥ " : ""}${escapeHtml(segment.event.start || "")}–${escapeHtml(segment.event.end || "")}${segment.continuesAfter ? " ↧" : ""}</span><strong>${escapeHtml(segment.event.title)}</strong><span class="calendar-resize-handle" data-resize-event aria-hidden="true"></span></div>`;
       }).join("")}${iso === (options.todayISOValue || localTodayISO()) ? `<div class="calendar-now" style="top:${new Date().getHours() * 60 + new Date().getMinutes()}px" aria-label="Текущее время"></div>` : ""}</div>`;
@@ -140,7 +152,7 @@
   function calendarWeekViewElement(calendarDateISO = "", eventsForDate = () => [], weekStart = "monday", options = {}) { const start = startOfWeek(parseISO(calendarDateISO), weekStart); return calendarTimeGridElement(Array.from({ length: 7 }, (_, i) => dateISO(addDays(start, i))), eventsForDate, options); }
   function calendarDayViewElement(iso = "", events = [], options = {}) { return calendarTimeGridElement([iso], () => events, options); }
   function calendarAgendaRowHTML(event = {}, formatDate) { return `<div class="calendar-agenda-date">${escapeHtml(typeof formatDate === "function" ? formatDate(event.date) : event.date)}<small>${escapeHtml(eventTimeText(event))}</small></div><button type="button" class="calendar-agenda-open" ${eventAttrs(event)}><strong>${escapeHtml(event.title)}</strong><small>${escapeHtml(event.location || event.description || "")}</small></button>`; }
-  function calendarAgendaEmptyHTML() { return `<p class="muted calendar-empty">В этом периоде событий нет. Измените даты или создайте событие.</p>`; }
+  function calendarAgendaEmptyHTML() { return `<p class="muted calendar-empty">${calendarLabel("calendar.agenda.empty", "В этом периоде событий нет. Измените даты или создайте событие.")}</p>`; }
   function calendarAgendaViewElement(events = [], formatDate) {
     const wrap = document.createElement("div"); wrap.className = "agenda-view";
     [...events].sort((a, b) => String(a.date + a.start).localeCompare(String(b.date + b.start))).forEach(event => { const row = document.createElement("div"); row.className = "agenda-row"; row.innerHTML = calendarAgendaRowHTML(event, formatDate); wrap.appendChild(row); });
@@ -150,7 +162,7 @@
     const occurrence = safeAttr(event.occurrenceDate || event.date || ""), id = safeAttr(event.eventId || event.id || ""), repeat = normalizeCalendarRepeat(event.repeat) !== "none";
     return `<h4>${escapeHtml(event.title)}</h4><p>${escapeHtml(eventTimeText(event))} · ${escapeHtml(durationText(calendarEventDurationMinutes(event)))}</p><p class="muted">${escapeHtml(categoryName(event.category, options.categories || []))}${repeat ? " · повтор" : ""}${event.projectName ? ` · ${escapeHtml(event.projectName)}` : ""}</p>${event.location ? `<p>${escapeHtml(event.location)}</p>` : ""}${event.description ? `<p class="calendar-event-description">${escapeHtml(event.description)}</p>` : ""}${(event.attachments || []).length ? `<div class="calendar-attachment-list">${event.attachments.map(ref => { const file = options.resolveAttachment?.(ref); return `<button type="button" data-open-attachment="${safeAttr(ref.id)}" ${file ? "" : "disabled"}>▧ ${escapeHtml(file?.title || "Файл недоступен")}</button>`; }).join("")}</div>` : ""}<div class="event-actions"><button type="button" ${eventAttrs(event)}>Изменить</button>${event.taskId ? `<button type="button" data-open-task="${safeAttr(event.taskId)}">К задаче</button>` : ""}${event.taskId || event.projectId || event.timeTrackingProjectId ? `<button type="button" data-start-event-timer="${id}" data-occurrence-date="${occurrence}">Начать таймер</button>` : ""}<button type="button" class="calendar-delete-event" data-delete-event="${id}" data-occurrence-date="${occurrence}">${repeat ? "Удалить…" : "Удалить"}</button></div>`;
   }
-  function calendarSelectedEmptyHTML() { return `<p class="muted calendar-empty">На выбранный день событий нет. Ниже — свободное время и ближайшие дела.</p>`; }
+  function calendarSelectedEmptyHTML() { return `<p class="muted calendar-empty">${calendarLabel("calendar.selected.empty", "На выбранный день событий нет. Ниже — свободное время и ближайшие дела.")}</p>`; }
   function calendarSelectedEventsHTML(events = [], options = {}) { return events.length ? [...events].sort((a,b) => String(a.start || "").localeCompare(String(b.start || ""))).map(event => `<article class="event-card"${categoryStyle(event.category, options.categories)}>${calendarSelectedEventCardHTML(event, options)}</article>`).join("") : calendarSelectedEmptyHTML(); }
   function renderCalendarAppView(root, calendar = {}, options = {}) {
     const find = selector => root?.querySelector?.(selector), selected = calendar.selected || calendar.date || localTodayISO(), view = calendar.view || "month";
@@ -171,7 +183,7 @@
     if (view === "day") board.appendChild(calendarDayViewElement(selected, eventsForDate(selected), gridOptions));
     if (view === "agenda") board.appendChild(calendarAgendaViewElement(options.agendaEvents || calendarOccurrences(options.events || [], selected, calendarDateAdd(selected, 30)), options.formatDate));
     if (find(".event-list")) find(".event-list").innerHTML = calendarSelectedEventsHTML(eventsForDate(selected), options);
-    if (find("[data-selected-heading]")) find("[data-selected-heading]").textContent = parseISO(selected).toLocaleDateString("ru-RU", { day: "numeric", month: "long", weekday: "long" });
+    if (find("[data-selected-heading]")) find("[data-selected-heading]").textContent = parseISO(selected).toLocaleDateString(locale(), { calendar: "gregory", day: "numeric", month: "long", weekday: "long" });
     const summary = find(".calendar-day-summary"), insights = find(".calendar-day-insights");
     const all = options.allEventsForDate?.(selected) || calendarEventsForDate(options.events || [], selected), layout = calendarDayLayout(all, selected, options.preferences || {});
     if (summary) summary.innerHTML = `<span>${all.length} событий</span><span>Занято ${escapeHtml(durationText(layout.busyMinutes))}</span>${options.filtered ? '<p class="calendar-filter-context">Включён фильтр. Занятость и пересечения учитывают все события.</p>' : ""}`;
@@ -266,7 +278,7 @@
   }
 
   function createCalendarApp(integration = {}) {
-    const { document, desktopTitle = "Рабочий стол", getCalendar = () => ({}), setCalendar = () => {}, getWeekStart = () => "monday", getEvents = () => [], getTasks = () => [], getTaskProjects = () => [], getCategories = () => [], getCalendarPreferences = () => ({}), saveCalendarPreferences = async () => {}, saveCategory = async () => { throw new Error("Сохранение категорий недоступно"); }, deleteCategory = async () => { throw new Error("Удаление категорий недоступно"); }, resolveAttachment = () => null, openAttachment = () => {}, openTask = () => {}, openProjectCreator = () => { throw new Error("Создание проектов недоступно"); }, openProjectSettings = () => { throw new Error("Настройки проекта недоступны"); }, startEventTimer = async () => {}, openEventEditor = () => {}, saveEventRecord = async () => { throw new Error("Сохранение недоступно"); }, removeEvent = async () => { throw new Error("Сохранение недоступно"); }, onEventSaved = () => {}, refreshOpenCalendars = () => {}, renderNotifications = () => {}, toast = () => {}, confirmUser = () => false, downloadFile = () => {}, todayISO = localTodayISO, formatDate = value => String(value || "") } = integration;
+    const { document, desktopTitle = "Рабочий стол", getCalendar = () => ({}), setCalendar = () => {}, getWeekStart = () => "monday", getEvents = () => [], getTasks = () => [], getTaskProjects = () => [], getCategories = () => [], getCalendarPreferences = () => ({}), saveCalendarPreferences = async () => {}, saveCategory = async () => { throw new Error(tr("calendar.category.save_unavailable", "Сохранение категорий недоступно")); }, deleteCategory = async () => { throw new Error(tr("calendar.category.delete_unavailable", "Удаление категорий недоступно")); }, resolveAttachment = () => null, openAttachment = () => {}, openTask = () => {}, openProjectCreator = () => { throw new Error("Создание проектов недоступно"); }, openProjectSettings = () => { throw new Error("Настройки проекта недоступны"); }, startEventTimer = async () => {}, openEventEditor = () => {}, saveEventRecord = async () => { throw new Error("Сохранение недоступно"); }, removeEvent = async () => { throw new Error("Сохранение недоступно"); }, onEventSaved = () => {}, refreshOpenCalendars = () => {}, renderNotifications = () => {}, toast = () => {}, confirmUser = () => false, downloadFile = () => {}, todayISO = localTodayISO, formatDate = value => String(value || "") } = integration;
     const root = document.createElement("div"); root.className = "calendar-app"; root.innerHTML = calendarShellHTML(desktopTitle);
     let filters = { query: "", category: "", project: "" }, deleting = false, moving = false, pointer = null, suppressClick = false, pendingDelete = null;
     const find = selector => root.querySelector(selector), selected = () => getCalendar().selected || getCalendar().date || todayISO();
@@ -293,7 +305,7 @@
       const state = categoryWriter?.getState();
       if (!state) return;
       const busy = categorySettingsUnsaved();
-      find("[data-category-status]").textContent = state.error ? `${state.error.message || "Не удалось сохранить."} Ввод сохранён для повтора.` : state.pending ? "Сохранение…" : categorySaveTimer || state.dirty ? "Ожидание сохранения…" : state.lastSavedAt ? "Сохранено" : "Изменения сохраняются автоматически.";
+      find("[data-category-status]").textContent = state.error ? categoryText("calendar.category.retry_detail", "{detail} Ввод сохранён для повтора.", { detail: state.error.message || tr("calendar.category.save_failed", "Не удалось сохранить.") }) : state.pending ? tr("calendar.category.saving", "Сохранение…") : categorySaveTimer || state.dirty ? tr("calendar.category.waiting", "Ожидание сохранения…") : state.lastSavedAt ? tr("calendar.category.saved", "Сохранено") : tr("calendar.category.auto_save", "Изменения сохраняются автоматически.");
       find("[data-retry-category-settings]").hidden = !state.error;
       find("[data-retry-category-settings]").disabled = state.pending;
       find("[data-discard-category-settings]").hidden = !state.error;
@@ -325,7 +337,7 @@
       const category = getCategories().find(item => item.id === filters.category);
       categoryOriginal = category ? JSON.parse(JSON.stringify(category)) : null;
       fields.hidden = !category;
-      find("[data-category-settings-info]").textContent = category ? `Выбрана категория «${category.name}».` : filters.category ? "Стандартные категории нельзя изменить или удалить." : "Выберите собственную категорию в списке рядом.";
+      find("[data-category-settings-info]").textContent = category ? categoryText("calendar.category.selected", "Выбрана категория «{name}».", { name: category.name }) : filters.category ? tr("calendar.category.standard_locked", "Стандартные категории нельзя изменить или удалить.") : tr("calendar.category.choose_custom", "Выберите собственную категорию в списке рядом.");
       find("[data-category-status]").textContent = message;
       if (!category) return;
       find("[data-category-name]").value = category.name;
@@ -333,8 +345,9 @@
       find("[data-category-description]").value = category.description || "";
       find("[data-category-icon]").value = category.icon || "";
       const count = getEvents().filter(event => event.category === category.id).length;
-      find("[data-category-delete-info]").textContent = count ? `Событий: ${count}. Выберите категорию для переноса. События и файлы сохранятся.` : "Событий в этой категории нет. Можно удалить только категорию.";
-      find("[data-category-replacement]").innerHTML = `<option value="">Выберите категорию</option>${categoryOptions(getCategories().filter(item => item.id !== category.id))}`;
+      find("[data-category-delete-info]").textContent = count ? categoryText("calendar.category.move_count", "Событий: {count}. Выберите категорию для переноса. События и файлы сохранятся.", { count }) : tr("calendar.category.empty", "Событий в этой категории нет. Можно удалить только категорию.");
+      const chooseCategory = calendarLabel("calendar.category.choose", "Выберите категорию");
+      find("[data-category-replacement]").innerHTML = `<option value="">${chooseCategory}</option>${categoryOptions(getCategories().filter(item => item.id !== category.id))}`;
       const id = category.id;
       let baseline = JSON.parse(JSON.stringify(category));
       const writer = window.ZETER_PREFERENCES_WRITER_UTILS.createPreferencesWriter({
@@ -342,7 +355,7 @@
         save: async ({ settings }) => {
           const saved = await saveCategory(settings, id, baseline);
           baseline = JSON.parse(JSON.stringify(saved));
-          if (categorySelectionId === id) { categoryOriginal = JSON.parse(JSON.stringify(saved)); find("[data-category-settings-info]").textContent = `Выбрана категория «${saved.name}».`; draw(); }
+          if (categorySelectionId === id) { categoryOriginal = JSON.parse(JSON.stringify(saved)); find("[data-category-settings-info]").textContent = categoryText("calendar.category.selected", "Выбрана категория «{name}».", { name: saved.name }); draw(); }
           return { saved: true };
         },
         onChange: () => { if (categoryWriter === writer) showCategorySaveState(); }
@@ -364,7 +377,7 @@
       if (filters.category && !["work", "personal", "health", "important"].includes(filters.category) && !getCategories().some(category => category.id === filters.category)) filters.category = "";
       const projectSelect = find("[data-calendar-project]"), categorySelect = find("[data-calendar-category]");
       if (projectSelect) { projectSelect.innerHTML = `<option value="">Все проекты</option>${getTaskProjects().map(project => `<option value="${safeAttr(project.id)}">${escapeHtml(project.name || "Проект")}</option>`).join("")}`; projectSelect.value = filters.project; }
-      if (categorySelect) { categorySelect.innerHTML = `<option value="">Все категории</option>${categoryOptions(getCategories())}`; categorySelect.value = filters.category; }
+      if (categorySelect) { const allCategories = calendarLabel("legacy.all_categories", "Все категории"); categorySelect.innerHTML = `<option value="">${allCategories}</option>${categoryOptions(getCategories())}`; categorySelect.value = filters.category; }
       const projectSettings = find("[data-project-settings]");
       if (projectSettings) { projectSettings.disabled = !getTaskProjects().some(project => project.id === filters.project); projectSettings.title = projectSettings.disabled ? "Выберите проект в списке" : "Настройки выбранного проекта"; }
       const categorySettings = find(".calendar-category-settings-trigger");
@@ -372,7 +385,7 @@
         const available = getCategories().some(category => category.id === filters.category);
         categorySettings.setAttribute("aria-disabled", String(!available));
         categorySettings.tabIndex = available ? 0 : -1;
-        categorySettings.title = available ? "Настройки выбранной категории" : filters.category ? "Стандартные категории нельзя изменить или удалить" : "Выберите собственную категорию в списке";
+        categorySettings.title = available ? tr("calendar.category.settings_selected", "Настройки выбранной категории") : filters.category ? tr("calendar.category.standard_locked", "Стандартные категории нельзя изменить или удалить.") : tr("calendar.category.choose_custom", "Выберите собственную категорию в списке рядом.");
         if (!available) find(".calendar-category-manager").open = false;
       }
       loadSelectedCategory();
@@ -429,10 +442,10 @@
       if (event.target?.closest?.("[data-create-category]")) {
         if (categoryBusy) return;
         const name = find("[data-new-category-name]").value.trim(), color = find("[data-new-category-color]").value;
-        if (!name) { find("[data-category-create-status]").textContent = "Введите название категории."; find("[data-new-category-name]").focus(); return; }
+        if (!name) { find("[data-category-create-status]").textContent = tr("calendar.category.name_required", "Введите название категории."); find("[data-new-category-name]").focus(); return; }
         setCategoryBusy(true);
-        try { await saveCategory({ name, color }, "", null); find("[data-new-category-name]").value = ""; find("[data-category-create-status]").textContent = "Категория создана."; draw(); }
-        catch (error) { find("[data-category-create-status]").textContent = error.message || "Не удалось создать категорию. Ввод сохранён для повтора."; }
+        try { await saveCategory({ name, color }, "", null); find("[data-new-category-name]").value = ""; find("[data-category-create-status]").textContent = tr("calendar.category.created", "Категория создана."); draw(); }
+        catch (error) { find("[data-category-create-status]").textContent = error.message || tr("calendar.category.create_failed", "Не удалось создать категорию. Ввод сохранён для повтора."); }
         finally { setCategoryBusy(false); }
         return;
       }
@@ -445,17 +458,17 @@
         if (categoryBusy || categorySettingsUnsaved() || !categoryOriginal) return;
         const original = JSON.parse(JSON.stringify(categoryOriginal)), replacementId = find("[data-category-replacement]").value;
         if (getEvents().some(event => event.category === original.id) && !replacementId) {
-          find("[data-category-status]").textContent = "Выберите, в какую категорию перенести события. События не будут удалены.";
+          find("[data-category-status]").textContent = tr("calendar.category.replacement_required", "Выберите, в какую категорию перенести события. События не будут удалены.");
           find("[data-category-replacement]").focus(); return;
         }
-        const consequence = replacementId ? `Все её события будут перенесены в «${categoryName(replacementId, getCategories())}».` : "Связанных событий нет.";
-        if (!await confirmUser(`Удалить категорию «${original.name}»?\n${consequence}\nСобытия и файлы не удаляются.`)) return;
+        const consequence = replacementId ? categoryText("calendar.category.move_consequence", "Все её события будут перенесены в «{name}».", { name: categoryName(replacementId, getCategories()) }) : tr("calendar.category.no_linked_events", "Связанных событий нет.");
+        if (!await confirmUser((window.ZETER_LOCALIZATION?.t("calendar.category.confirm_delete", { name: original.name, consequence }) ?? `Удалить категорию «${original.name}»?\n${consequence}\nСобытия и файлы не удаляются.`))) return;
         setCategoryBusy(true);
         try {
           await deleteCategory(original.id, replacementId, original);
           if (filters.category === original.id) filters.category = "";
-          loadSelectedCategory(true, "Категория удалена. События сохранены."); draw();
-        } catch (error) { find("[data-category-status]").textContent = error.message || "Не удалось удалить категорию. Повторите попытку."; }
+          loadSelectedCategory(true, tr("calendar.category.deleted", "Категория удалена. События сохранены.")); draw();
+        } catch (error) { find("[data-category-status]").textContent = error.message || tr("calendar.category.delete_failed", "Не удалось удалить категорию. Повторите попытку."); }
         finally { setCategoryBusy(false); }
         return;
       }
@@ -595,7 +608,7 @@
       root.innerHTML = calendarEventEditorMissingHTML(); root.addEventListener("click", event => { if (calendarEventEditorClickAction(event.target)?.type === "cancel") closeEditor(); }); return root;
     }
     const categories = getCategories(), categorySelect = find("[data-ev-category]");
-    if (categorySelect) { categorySelect.innerHTML = categoryOptions(categories); const initialCategory = (params.initialEvent || originalEvent)?.category; if (initialCategory && !["work", "personal", "health", "important", ...categories.map(item => item.id)].includes(initialCategory)) categorySelect.innerHTML += `<option value="${safeAttr(initialCategory)}">Категория недоступна</option>`; }
+    if (categorySelect) { const unavailableCategory = calendarLabel("calendar.category.unavailable", "Категория недоступна"); categorySelect.innerHTML = categoryOptions(categories); const initialCategory = (params.initialEvent || originalEvent)?.category; if (initialCategory && !["work", "personal", "health", "important", ...categories.map(item => item.id)].includes(initialCategory)) categorySelect.innerHTML += `<option value="${safeAttr(initialCategory)}">${unavailableCategory}</option>`; }
     const taskSelect = find("[data-ev-task]");
     if (taskSelect) {
       taskSelect.innerHTML = `<option value="">Без привязки к задаче</option>${getTasks().filter(task => !task.deletedAt).map(task => `<option value="${safeAttr(task.id)}">${escapeHtml(task.title)} · ${escapeHtml(getTaskProjects().find(project => project.id === task.projectId)?.name || "Без проекта")}${task.status === "done" ? " · завершена" : ""}</option>`).join("")}`;
@@ -684,6 +697,7 @@
 
   window.ZETER_CALENDAR_UI_UTILS = Object.freeze({
     CALENDAR_WEEKDAY_NAMES,
+    calendarWeekdayNames,
     calendarShellHTML,
     calendarEventEditorHTML,
     calendarEventEditorMissingHTML,

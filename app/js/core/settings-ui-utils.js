@@ -9,6 +9,9 @@
   }
 
   const { escapeHtml, $$, $, debounce } = coreUtils;
+  const t = value => window.ZETER_LOCALIZATION?.t(value) ?? value;
+  const h = (parts, ...values) => window.ZETER_LOCALIZATION?.html(parts, ...values) ?? parts.reduce((out, part, index) => out + (index ? String(values[index-1]) : "") + part, "");
+
   const {
     HOTKEY_DEFINITIONS,
     normalizeSystemSettings,
@@ -19,6 +22,7 @@
     defaultHotkeys
   } = systemSettingsUtils;
   const SYSTEM_SETTING_PATHS = new Set([
+    "language.locale",
     "startup.restoreWindows",
     "startup.desktop",
     "startup.windowMode",
@@ -51,6 +55,7 @@
   ]);
   const preferenceKeys = new Set(SETTINGS_PREFERENCE_KEYS);
   const SETTINGS_SECTIONS = [
+    { id: "language", title: "Язык", note: "Язык интерфейса", description: "Выбери язык интерфейса ZeTer OS.", icon: "M3 5h12 M9 3v2 M5 5c0 5 4 9 10 12 M13 5c0 5-4 9-10 12 M15 20l4-9 4 9 M17 17h4" },
     { id: "appearance", title: "Рабочий стол", note: "Обои, значки и окна", description: "Твоё пространство. Оформи его так, как удобно тебе.", icon: "M3 4h18v13H3z M8 21h8 M12 17v4" },
     { id: "startup", title: "Запуск и окна", note: "Начало работы и восстановление", description: "Выбери, с чего будет начинаться работа в ZeTer OS.", icon: "M12 3v9 M6 5a9 9 0 1 0 12 0" },
     { id: "notifications", title: "Уведомления", note: "Напоминания и тихие часы", description: "Оставь нужные напоминания и выдели время без отвлечений.", icon: "M5 17h14l-2-3V9a5 5 0 0 0-10 0v5z M10 21h4" },
@@ -249,7 +254,7 @@
   }
 
   function settingsToggleHTML(path, title, note, value, disabled = false) {
-    return `<label class="settings-toggle${disabled ? " is-disabled" : ""}"><input data-system-setting="${escapeHtml(path)}" type="checkbox"${checked(value)}${disabled ? " disabled" : ""}><span><b>${escapeHtml(title)}</b>${note ? `<small>${escapeHtml(note)}</small>` : ""}</span></label>`;
+    return `<label class="settings-toggle${disabled ? " is-disabled" : ""}"><input data-system-setting="${escapeHtml(path)}" type="checkbox"${checked(value)}${disabled ? " disabled" : ""}><span><b>${escapeHtml(t(title))}</b>${note ? `<small>${escapeHtml(t(note))}</small>` : ""}</span></label>`;
   }
 
   function windowsStartupView(status = {}, pending = false, error = "") {
@@ -272,7 +277,7 @@
 
   function windowsStartupToggleHTML(available = false) {
     const view = windowsStartupView({ supported: Boolean(available) }, Boolean(available));
-    return `<label class="settings-toggle${view.disabled ? " is-disabled" : ""}" data-windows-startup-row><input data-windows-startup type="checkbox"${checked(view.enabled)}${view.disabled ? " disabled" : ""}><span><b>Запускать ZeTer OS вместе с Windows</b><small data-windows-startup-note>${escapeHtml(view.message)}</small></span></label>`;
+    return h`<label class="settings-toggle${view.disabled ? " is-disabled" : ""}" data-windows-startup-row><input data-windows-startup type="checkbox"${checked(view.enabled)}${view.disabled ? " disabled" : ""}><span><b>Запускать ZeTer OS вместе с Windows</b><small data-windows-startup-note>${escapeHtml(view.message)}</small></span></label>`;
   }
 
   function syncWindowsStartupControls(scope, view = {}) {
@@ -286,7 +291,7 @@
       row.setAttribute("aria-busy", view.pending ? "true" : "false");
     });
     $$("[data-windows-startup-note]", scope).forEach(note => {
-      note.textContent = String(view.message || "");
+      note.textContent = t(String(view.message || ""));
     });
   }
 
@@ -294,7 +299,7 @@
     const settings = options.systemSettings || normalizeSystemSettings();
     return (options.hotkeyDefinitions || HOTKEY_DEFINITIONS).map(definition => {
       const value = settings.hotkeys[definition.id] || "";
-      return `<div class="hotkey-setting-row"><span>${escapeHtml(definition.label)}</span><button type="button" data-hotkey-capture="${escapeHtml(definition.id)}"><kbd>${escapeHtml(hotkeyDisplay(value))}</kbd><small>Изменить</small></button><button type="button" class="icon-action" data-hotkey-clear="${escapeHtml(definition.id)}" title="Отключить сочетание" aria-label="Отключить сочетание для ${escapeHtml(definition.label)}">×</button></div>`;
+      return h`<div class="hotkey-setting-row"><span>${escapeHtml(t(definition.label))}</span><button type="button" data-hotkey-capture="${escapeHtml(definition.id)}"><kbd>${escapeHtml(hotkeyDisplay(value))}</kbd><small>Изменить</small></button><button type="button" class="icon-action" data-hotkey-clear="${escapeHtml(definition.id)}" title="Отключить сочетание" aria-label="Отключить сочетание для ${escapeHtml(t(definition.label))}">×</button></div>`;
     }).join("");
   }
 
@@ -316,28 +321,35 @@
     const notificationDisabled = !notifications.enabled;
     const quietDisabled = notificationDisabled || !notifications.quietHoursEnabled;
     const desktopOptions = [
-      `<option value="last"${selected(startup.desktop, "last")}>Последний открытый рабочий стол</option>`,
+      h`<option value="last"${selected(startup.desktop, "last")}>Последний открытый рабочий стол</option>`,
       ...(options.desktopOptions || []).map(desktop => `<option value="${escapeHtml(desktop.id)}"${selected(startup.desktop, desktop.id)}>${escapeHtml(desktop.name || desktop.id)}</option>`)
     ].join("");
 
-    const activeSection = SETTINGS_SECTIONS.find(section => section.id === options.activeSection) || SETTINGS_SECTIONS[0];
-    return `
+    const activeSection = SETTINGS_SECTIONS.find(section => section.id === options.activeSection) || SETTINGS_SECTIONS.find(section => section.id === "appearance");
+    return h`
       <div class="settings-shell"><div class="settings-layout">
       <aside class="settings-sidebar">
         <div class="settings-brand"><span class="settings-eyebrow">ZETER OS</span><h2>Настройки</h2><p>Всё на своём месте</p></div>
         <label class="settings-search"><span>Найти параметр</span><input data-settings-search type="search" placeholder="Название или действие…" autocomplete="off" aria-label="Поиск по настройкам"></label>
-        <nav class="settings-nav" aria-label="Разделы настроек">${SETTINGS_SECTIONS.map(section => `<button type="button" data-settings-section="${section.id}" aria-pressed="${section.id === activeSection.id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${section.icon}"/></svg><span><b>${section.title}</b><small>${section.note}</small></span></button>`).join("")}</nav>
+        <nav class="settings-nav" aria-label="Разделы настроек">${SETTINGS_SECTIONS.map(section => `<button type="button" data-settings-section="${section.id}" aria-pressed="${section.id === activeSection.id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${section.icon}"/></svg><span><b>${escapeHtml(t(section.title))}</b><small>${escapeHtml(t(section.note))}</small></span></button>`).join("")}</nav>
         <p class="settings-sidebar-note">Изменения сохраняются автоматически</p>
       </aside>
       <div class="settings-content">
         <div data-settings-search-results class="settings-search-results" role="region" aria-label="Результаты поиска" hidden></div>
-        <header class="settings-page-heading"><div><span class="settings-eyebrow">ПАРАМЕТРЫ СИСТЕМЫ</span><h2 data-settings-title>${activeSection.title}</h2><p data-settings-description>${activeSection.description}</p></div><button type="button" class="settings-link-button" data-settings-reset>Вернуть стандартные</button></header>
+        <header class="settings-page-heading"><div><span class="settings-eyebrow">ПАРАМЕТРЫ СИСТЕМЫ</span><h2 data-settings-title>${escapeHtml(t(activeSection.title))}</h2><p data-settings-description>${escapeHtml(t(activeSection.description))}</p></div><button type="button" class="settings-link-button" data-settings-reset>Вернуть стандартные</button></header>
         <div class="settings-save-status" data-settings-save-status role="status" aria-live="polite"><div><b data-settings-save-text>Изменения сохраняются автоматически</b><small data-settings-save-detail></small></div><div class="settings-actions"><button type="button" data-settings-retry hidden>Повторить</button><button type="button" data-settings-discard hidden>Отменить несохранённое</button></div></div>
         <div data-settings-reset-confirm class="settings-reset-confirm" role="group" aria-label="Подтверждение сброса параметров" hidden><b>Вернуть стандартные параметры этого раздела?</b><p>Файлы, профиль стола и загруженные изображения сохранятся. Автозапуск Windows не изменится.</p><div class="settings-actions"><button type="button" data-settings-reset-yes>Вернуть стандартные</button><button type="button" data-settings-reset-no>Отмена</button></div></div>
         <div class="settings-panels">
+      <section class="setting-card" data-settings-panel="language">
+        <h3 data-language-heading>Язык интерфейса</h3>
+        ${window.ZETER_LOCALIZATION ? `<label class="settings-field"><span>${escapeHtml(t("language.search"))}</span><input data-language-search type="search" autocomplete="off" placeholder="${escapeHtml(t("language.search_hint"))}"></label>` : ""}
+        <label class="settings-field"><span data-language-label>Язык системы</span><select data-system-setting="language.locale">${window.ZETER_LOCALIZATION?.options(system.language?.locale) || [["ru","Русский"],["en","English"],["es","Español"],["pt","Português"],["pl","Polski"],["de","Deutsch"],["fr","Français"],["zh-CN","简体中文"],["ja","日本語"],["ko","한국어"],["ar","العربية"],["cs","Čeština"],["kk","Қазақша"]].map(([id,name]) => `<option value="${id}"${selected(system.language?.locale,id)}>${name}</option>`).join("")}</select></label>
+        <p class="settings-help-note" data-language-note>Выбор сохраняется для всех рабочих столов. Для обновления уже открытых окон открой их заново.</p>
+        <p class="settings-help-note" data-language-coverage>Часть приложений и справка пока доступны только на русском.</p>
+      </section>
       <section class="setting-card settings-windows-card" data-settings-panel="appearance">
         <h3>Окна приложений</h3>
-        <label class="settings-field"><span>Размер новых окон приложений</span><select data-system-setting="windows.openingSize">${systemSettingsUtils.WINDOW_SIZE_PRESETS.map(preset => `<option value="${preset.id}"${selected(system.windows.openingSize, preset.id)}>${escapeHtml(preset.label)}</option>`).join("")}</select></label>
+        <label class="settings-field"><span>Размер новых окон приложений</span><select data-system-setting="windows.openingSize">${systemSettingsUtils.WINDOW_SIZE_PRESETS.map(preset => `<option value="${preset.id}"${selected(system.windows.openingSize, preset.id)}>${escapeHtml(window.ZETER_LOCALIZATION?.staticText(preset.label) ?? preset.label)}</option>`).join("")}</select></label>
         <label class="settings-field"><span>Размещение новых окон</span><select data-system-setting="windows.placement"><option value="center"${selected(system.windows.placement, "center")}>По центру</option><option value="cascade"${selected(system.windows.placement, "cascade")}>Каскадом</option><option value="last"${selected(system.windows.placement, "last")}>Последнее положение приложения</option></select></label>
         <p class="settings-help-note">Выбери размер — окно «Настройки» сразу примет его. Размер зависит от рабочей области. Выбор применяется к новым окнам; восстановленные окна сохраняют свой размер. На узком экране окно занимает всю доступную ширину.</p>
       </section>
@@ -478,12 +490,12 @@
       : control.matches("[data-storage-save]") ? "action.storageSave" : control.matches("[data-storage-open-folder]") ? "action.storageFolder" : control.matches("[data-storage-security]") ? "action.storageSecurity" : "";
     const controls = () => $$("[data-system-setting], [data-desktop-appearance], [data-desktop-name], [data-desktop-description]", root);
     const showSection = (id, remember = true) => {
-      const section = SETTINGS_SECTIONS.find(item => item.id === id) || SETTINGS_SECTIONS[0];
+      const section = SETTINGS_SECTIONS.find(item => item.id === id) || SETTINGS_SECTIONS.find(item => item.id === "appearance");
       currentSection = section.id;
       $$("[data-settings-section]", root).forEach(button => button.setAttribute("aria-pressed", String(button.dataset.settingsSection === section.id)));
       $$("[data-settings-panel]", root).forEach(panel => { panel.hidden = panel.dataset.settingsPanel !== section.id; });
-      $("[data-settings-title]", root).textContent = section.title;
-      $("[data-settings-description]", root).textContent = section.description;
+      $("[data-settings-title]", root).textContent = t(section.title);
+      $("[data-settings-description]", root).textContent = t(section.description);
       $("[data-settings-reset]", root).hidden = section.id === "storage";
       $("[data-settings-reset-confirm]", root).hidden = true;
       if (remember) { const body = root.closest?.(".window-body"); if (body) body.scrollTop = 0; options.onSectionChange?.(section.id); }
@@ -523,6 +535,9 @@
     };
     const render = () => {
       const state = writer.getState(), model = models(), preferences = settingsPreferences(model);
+      for (const [selector, source] of Object.entries({"[data-language-heading]":"Язык интерфейса", "[data-language-label]":"Язык системы", "[data-language-note]":"Выбор сохраняется для всех рабочих столов. Для обновления уже открытых окон открой их заново.", "[data-language-coverage]":"Часть приложений и справка пока доступны только на русском."})) { const node = $(selector, root); if (node) node.textContent = t(source); }
+      for (const button of $$("[data-settings-section]", root)) { const section = SETTINGS_SECTIONS.find(item => item.id === button.dataset.settingsSection); if (section) { $("b", button).textContent = t(section.title); $("small", button).textContent = t(section.note); } }
+      const active = SETTINGS_SECTIONS.find(section => section.id === currentSection); if (active) { $("[data-settings-title]", root).textContent = t(active.title); $("[data-settings-description]", root).textContent = t(active.description); }
       for (const control of controls()) {
         const value = preferences[controlKey(control)];
         if (control.type === "checkbox") control.checked = Boolean(value);
@@ -541,7 +556,7 @@
       }
       const text = $("[data-settings-save-text]", root), detail = $("[data-settings-save-detail]", root), status = $("[data-settings-save-status]", root);
       status.dataset.saveState = state.error ? "error" : session.assetPending ? "processing" : state.pending ? "saving" : state.lastSavedAt ? (state.lastResult?.fallback ? "fallback" : "saved") : "idle";
-      text.textContent = state.error ? "Изменения не сохранены" : session.assetPending ? "Подготовка изображения…" : state.pending ? "Сохраняется…" : state.lastSavedAt ? (state.lastResult?.fallback ? "Сохранено в резервном хранилище" : "Параметры сохранены") : "Изменения сохраняются автоматически";
+      text.textContent = t(state.error ? "Изменения не сохранены" : session.assetPending ? "Подготовка изображения…" : state.pending ? "Сохраняется…" : state.lastSavedAt ? (state.lastResult?.fallback ? "Сохранено в резервном хранилище" : "Параметры сохранены") : "Изменения сохраняются автоматически");
       detail.textContent = state.error ? state.error.message || String(state.error) : state.lastSavedAt && !state.pending ? formatSettingsTime(state.lastSavedAt) : "";
       $("[data-settings-retry]", root).hidden = !state.error;
       $("[data-settings-discard]", root).hidden = !state.canDiscard;
@@ -581,6 +596,10 @@
       catch (error) { syncWindowsStartupControls(root, windowsStartupView({ supported: true }, false, error?.message || String(error))); }
     };
     root.addEventListener("input", event => {
+      if (event.target.matches("[data-language-search]")) {
+        window.ZETER_LOCALIZATION?.filterLanguageOptions($('[data-system-setting="language.locale"]', root), event.target.value);
+        return;
+      }
       if (event.target.matches("[data-settings-search]")) { options.onSearchChange?.(event.target.value); drawSearch(); return; }
       const action = settingsInputAction(event.target);
       if (action) change({ [action.type === "desktop-name" ? "profile.name" : "profile.description"]: action.value });

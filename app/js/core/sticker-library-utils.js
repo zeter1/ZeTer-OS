@@ -44,7 +44,7 @@
   }
   function belongsToDesktop(state, note, desktopId) {
     const seen = new Set();
-    for (let item = note; item && !seen.has(item.id); item = state.fs?.[item.parent]) {
+    for (let item = note; item && !seen.has(item.id); item = (Object.getOwnPropertyDescriptor(state.fs ?? {}, item.parent)?.value)) {
       if (item.deletedAt) return false;
       if (item.parent === desktopId) return true;
       seen.add(item.id);
@@ -53,7 +53,7 @@
   }
   function stickerEntries(state) {
     return array(state?.desktops).flatMap(desktop => array(desktop.data?.noteStickies).flatMap(sticky => {
-      const note = state.fs?.[sticky?.noteId];
+      const note = (Object.getOwnPropertyDescriptor(state.fs ?? {}, sticky?.noteId)?.value);
       return note?.type === "note" && belongsToDesktop(state, note, desktop.id) ? [{ desktopId: desktop.id, desktopName: desktop.name, sticky, note }] : [];
     }));
   }
@@ -96,7 +96,7 @@
         target.data.noteStickies = array(target.data.noteStickies);
         const changedNotes = new Set();
         const result = operation(candidate, target, changedNotes);
-        const notesBefore = new Map([...changedNotes].map(id => [id, JSON.stringify(state.fs[id])]));
+        const notesBefore = new Map([...changedNotes].map(id => [id, JSON.stringify((Object.getOwnPropertyDescriptor(state.fs ?? {}, id)?.value))]));
         validateStickerLibrary(target.data.stickyLibrary);
         if (target.data.noteStickies.length > 1000) throw new Error("На одном столе можно хранить до 1000 стикеров.");
         const saved = await write(candidate, { requirePrimary: true });
@@ -105,7 +105,7 @@
         const currentDesktop = findDesktop(getState(), desktopId);
         const conflict = getState() !== state || currentDesktop !== desktop
           || JSON.stringify([desktop.data.noteStickies, desktop.data.stickyLibrary]) !== registryBefore
-          || [...notesBefore].some(([id, before]) => JSON.stringify(state.fs[id]) !== before);
+          || [...notesBefore].some(([id, before]) => JSON.stringify((Object.getOwnPropertyDescriptor(state.fs ?? {}, id)?.value)) !== before);
         if (conflict) {
           // Direct note editors and sticky drag/settings can change live fields while
           // primary ACK is pending. Never publish the stale candidate over that input.
@@ -117,7 +117,7 @@
         // Publish only this feature's fields; unrelated changes during ACK remain live.
         desktop.data.noteStickies = target.data.noteStickies;
         desktop.data.stickyLibrary = target.data.stickyLibrary;
-        changedNotes.forEach(id => { state.fs[id] = candidate.fs[id]; });
+        changedNotes.forEach(id => { state.fs[id] = (Object.getOwnPropertyDescriptor(candidate.fs ?? {}, id)?.value); });
         options.onChange?.(desktopId, [...changedNotes]);
         return result;
       }));

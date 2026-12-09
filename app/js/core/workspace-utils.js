@@ -162,7 +162,7 @@
       : null;
     if (state && ensureWorkspaceExplorerRoot) {
       const fs = state.fs && typeof state.fs === "object" ? state.fs : {};
-      if (!workspace.explorerRootId || !fs[workspace.explorerRootId]) {
+      if (!workspace.explorerRootId || !(Object.getOwnPropertyDescriptor(fs ?? {}, workspace.explorerRootId)?.value)) {
         workspace.explorerRootId = ensureWorkspaceExplorerRoot(options.desktopId || DEFAULT_DESKTOP_ID);
       }
     } else {
@@ -437,7 +437,7 @@
   function desktopOwnedFileIds(state, id) {
     const ids = new Set();
     const explorerRoot = state.desktops?.find(desk => desk.id === id)?.data?.explorerRootId;
-    if (explorerRoot && state.fs?.[explorerRoot]) ids.add(explorerRoot);
+    if (explorerRoot && (Object.getOwnPropertyDescriptor(state.fs ?? {}, explorerRoot)?.value)) ids.add(explorerRoot);
     let changed = true;
     while (changed) {
       changed = false;
@@ -452,8 +452,8 @@
     return deletionJSON({
       source: state.desktops?.find(desk => desk.id === id),
       primary: state.desktops?.find(desk => desk.id === DEFAULT_DESKTOP_ID),
-      primaryRoot: state.fs?.[state.desktops?.find(desk => desk.id === DEFAULT_DESKTOP_ID)?.data?.explorerRootId],
-      files: [...desktopOwnedFileIds(state, id)].sort().map(key => [key, state.fs[key]])
+      primaryRoot: (Object.getOwnPropertyDescriptor(state.fs ?? {}, state.desktops?.find(desk => desk.id === DEFAULT_DESKTOP_ID)?.data?.explorerRootId)?.value),
+      files: [...desktopOwnedFileIds(state, id)].sort().map(key => [key, (Object.getOwnPropertyDescriptor(state.fs ?? {}, key)?.value)])
     });
   }
 
@@ -482,7 +482,7 @@
   function desktopBackupSnapshot(state, id) {
     const desktop = state.desktops?.find(desk => desk.id === id);
     if (!desktop) throw new Error("Рабочий стол больше недоступен.");
-    return deletionClone({ desktop, fs: Object.fromEntries([...desktopOwnedFileIds(state, id)].map(key => [key, state.fs[key]])) });
+    return deletionClone({ desktop, fs: Object.fromEntries([...desktopOwnedFileIds(state, id)].map(key => [key, (Object.getOwnPropertyDescriptor(state.fs ?? {}, key)?.value)])) });
   }
 
   function buildDesktopDeletionPlan(state, id, selected = [], options = {}) {

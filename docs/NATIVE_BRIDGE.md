@@ -17,6 +17,7 @@
 
 | Метод | Вход | Успешный результат |
 |---|---|---|
+| `get_system_locale()` | нет | Язык интерфейса пользователя Windows (BCP 47) или null; только чтение, используется при первом запуске |
 | `get_runtime_info()` | нет | Только `{ok,kind:exe/python,platform}` без путей, настроек и чтения данных; старый bridge без метода отображается как EXE / Python без догадки |
 | `open_sticky_window(payload)` | `{workspaceId,stickyId}` выбранного стикера | Создаёт/активирует отдельное окно с ограниченным bridge, общим текстом заметки и primary ACK |
 | `get_storage_info()` | нет | Свежие пути и размеры state, restore, backup, log и Windows-копии за один обход data, без кэша |

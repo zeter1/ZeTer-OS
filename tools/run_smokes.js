@@ -19,6 +19,7 @@ const smokeFiles = [
   "smoke_boot_guard.js",
   "smoke_shell_runtime.js",
   "smoke_first_run_setup.js",
+  "smoke_localization.js",
   "smoke_taskbar_grouping.js",
   "smoke_desktop_group_drag.js",
   "smoke_icon_layout.js",
@@ -87,23 +88,30 @@ const smokeFiles = [
   "smoke_update_runtime.js",
 ];
 
-for (const smokeFile of smokeFiles) {
+let runs = 0;
+suite: for (const smokeFile of smokeFiles) {
   const scriptPath = path.join(__dirname, smokeFile);
-  const result = spawnSync(process.execPath, [scriptPath], {
-    cwd: projectRoot,
-    encoding: "utf8",
-    timeout: 10000,
-  });
-
-  if (result.stdout) process.stdout.write(result.stdout);
-  if (result.stderr) process.stderr.write(result.stderr);
-  if (result.error) throw result.error;
-  if (result.status !== 0) {
-    process.exitCode = result.status || 1;
-    break;
+  // Keep the 10-second bound per child while running all localization scenarios.
+  const argumentSets = smokeFile === "smoke_localization.js"
+    ? [["--part=core"], ["--part=task-store"], ["--part=workspace-calendar"]]
+    : [[]];
+  for (const args of argumentSets) {
+    const result = spawnSync(process.execPath, [scriptPath, ...args], {
+      cwd: projectRoot,
+      encoding: "utf8",
+      timeout: 10000,
+    });
+    runs++;
+    if (result.stdout) process.stdout.write(result.stdout);
+    if (result.stderr) process.stderr.write(result.stderr);
+    if (result.error) throw result.error;
+    if (result.status !== 0) {
+      process.exitCode = result.status || 1;
+      break suite;
+    }
   }
 }
 
 if (!process.exitCode) {
-  console.log(`scenario smoke suite: ok (${smokeFiles.length} files)`);
+  console.log(`scenario smoke suite: ok (${smokeFiles.length} files, ${runs} bounded runs)`);
 }

@@ -104,17 +104,24 @@
 
   function formatDate(iso, full = false) {
     const d = typeof iso === "string" ? parseISO(iso) : iso;
-    return d.toLocaleDateString("ru-RU", full
-      ? { weekday: "long", day: "numeric", month: "long", year: "numeric" }
-      : { day: "2-digit", month: "2-digit", year: "numeric" });
+    return d.toLocaleDateString(window.ZETER_LOCALIZATION?.language() || "ru-RU", full
+      ? { calendar: "gregory", weekday: "long", day: "numeric", month: "long", year: "numeric" }
+      : { calendar: "gregory", day: "2-digit", month: "2-digit", year: "numeric" });
   }
 
   function clockViewModel(settings = {}, now = new Date()) {
+    const locale = window.ZETER_LOCALIZATION?.language() || "ru-RU";
+    if (!/^ru(?:-|$)/i.test(locale)) {
+      const format = {hour: "2-digit", minute: "2-digit", hourCycle: settings.format === "12h" ? "h12" : "h23"};
+      const lockTime = new Intl.DateTimeFormat(locale, format).format(now);
+      const time = settings.showSeconds ? new Intl.DateTimeFormat(locale, {...format, second: "2-digit"}).format(now) : lockTime;
+      return {time, lockTime, date: now.toLocaleDateString(locale, {calendar: "gregory", day: "2-digit", month: "short"}), showDate: settings.showDate !== false};
+    }
     const pad = value => String(value).padStart(2, "0");
     const hour = now.getHours();
     const short = `${pad(settings.format === "12h" ? (hour % 12 || 12) : hour)}:${pad(now.getMinutes())}`;
     const suffix = settings.format === "12h" ? (hour < 12 ? " AM" : " PM") : "";
-    return { time: short + (settings.showSeconds ? `:${pad(now.getSeconds())}` : "") + suffix, lockTime: short + suffix, date: now.toLocaleDateString("ru-RU", { day: "2-digit", month: "short" }), showDate: settings.showDate !== false };
+    return { time: short + (settings.showSeconds ? `:${pad(now.getSeconds())}` : "") + suffix, lockTime: short + suffix, date: now.toLocaleDateString(locale, { calendar: "gregory", day: "2-digit", month: "short" }), showDate: settings.showDate !== false };
   }
 
   function updateClock(settings = shellSettingsReader().clock || {}, now = new Date()) {
@@ -123,7 +130,7 @@
     $("#date-line").textContent = view.date;
     $("#date-line").hidden = !view.showDate;
     $("#lock-time").textContent = view.lockTime;
-    $("#lock-date").textContent = now.toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" });
+    $("#lock-date").textContent = now.toLocaleDateString(window.ZETER_LOCALIZATION?.language() || "ru-RU", { calendar: "gregory", weekday: "long", day: "numeric", month: "long" });
   }
 
   function toast(title, text = "", duration = shellSettingsReader().notifications?.popupDuration) {
@@ -388,7 +395,7 @@
         .forEach(appId => {
           const app = apps[appId];
           if (!app || !canPinAppToTaskbar(appId)) return;
-          const button = createPinnedTaskbarButton({ appId, name: app.name, icon: app.icon });
+          const button = createPinnedTaskbarButton({ appId, name: window.ZETER_LOCALIZATION?.t(app.name) ?? app.name, icon: app.icon });
           button.addEventListener("click", () => activatePinned(appId));
           button.addEventListener("contextmenu", event => showPinnedAppMenu(event, appId));
           container.appendChild(button);
@@ -538,6 +545,13 @@
     const customWallpaperCssUrl = typeof options.customWallpaperCssUrl === "function" ? options.customWallpaperCssUrl : () => "none";
     const firstRunScreenHTML = typeof options.firstRunScreenHTML === "function" ? options.firstRunScreenHTML : () => "";
     const osVersion = String(options.osVersion || "");
+    let firstRunLanguageDraft = null;
+    function initialLanguage() {
+      if (firstRunLanguageDraft === null && window.ZETER_LOCALIZATION) {
+        firstRunLanguageDraft = window.ZETER_LOCALIZATION.detectLanguage([options.getFirstRunLanguage?.(), ...(navigatorRef.languages || []), navigatorRef.language]);
+      }
+      return firstRunLanguageDraft;
+    }
     const initSteps = options.initSteps && typeof options.initSteps === "object" ? options.initSteps : {};
     const updateClockAction = typeof options.updateClock === "function" ? options.updateClock : () => {};
     const prepareCalendarForTray = typeof options.prepareCalendarForTray === "function" ? options.prepareCalendarForTray : () => {};
@@ -571,6 +585,7 @@
     function showFirstRunScreen() {
       const state = getState();
       if (state.firstRunCompleted || documentRef.querySelector?.(".first-run-screen")) return;
+      window.ZETER_LOCALIZATION?.setLanguage(initialLanguage());
       const overlay = documentRef.createElement("dialog");
       overlay.className = "first-run-screen";
       overlay.setAttribute("aria-labelledby", "first-run-title");
@@ -589,23 +604,34 @@
         $("#start-button")?.focus();
       };
       let pending = false;
+      overlay.addEventListener("input", event => {
+        if (!pending && event.target.hasAttribute?.("data-first-language-search")) {
+          window.ZETER_LOCALIZATION?.filterLanguageOptions(overlay.querySelector("[data-first-language]"), event.target.value);
+        }
+      });
       overlay.addEventListener("change", async event => {
+        if (!pending && event.target.hasAttribute?.("data-first-language")) {
+          firstRunLanguageDraft = window.ZETER_LOCALIZATION?.setLanguage(event.target.value) || null;
+          overlay.innerHTML = firstRunScreenHTML(osVersion);
+          overlay.querySelector("[data-first-language]")?.focus();
+          return;
+        }
         if (pending || !event.target.matches("[data-first-import-file]") || !event.target.files?.length) return;
         pending = true;
         const controls = overlay.querySelectorAll("button");
         const status = overlay.querySelector("[data-first-error]");
         controls.forEach(button => { button.disabled = true; });
         status.hidden = false;
-        status.textContent = "Проверяем резервную копию…";
+        status.textContent = (window.ZETER_LOCALIZATION?.t("Проверяем резервную копию…") ?? "Проверяем резервную копию…");
         try {
           const result = await importData(event, { firstRun: true });
           if (result?.ok) {
-            status.textContent = "Данные восстановлены. Открываем рабочий стол…";
+            status.textContent = (window.ZETER_LOCALIZATION?.t("Данные восстановлены. Открываем рабочий стол…") ?? "Данные восстановлены. Открываем рабочий стол…");
             return;
           }
-          status.textContent = result?.cancelled ? "Восстановление отменено." : (result?.error?.message || "Не удалось восстановить данные из этого файла.");
+          status.textContent = result?.cancelled ? (window.ZETER_LOCALIZATION?.t("Восстановление отменено.") ?? "Восстановление отменено.") : (result?.error?.message || (window.ZETER_LOCALIZATION?.t("Не удалось восстановить данные из этого файла.") ?? "Не удалось восстановить данные из этого файла."));
         } catch {
-          status.textContent = "Не удалось завершить восстановление. Выбери файл ещё раз.";
+          status.textContent = (window.ZETER_LOCALIZATION?.t("Не удалось завершить восстановление. Выбери файл ещё раз.") ?? "Не удалось завершить восстановление. Выбери файл ещё раз.");
         }
         pending = false;
         controls.forEach(button => { button.disabled = false; });
@@ -646,6 +672,7 @@
     function applySettings() {
       const settings = normalizeVisualSettings(getSettings());
       const systemSettings = normalizeSystemSettings(getSystemSettings());
+      window.ZETER_LOCALIZATION?.setLanguage(getState()?.firstRunCompleted === false ? (initialLanguage() || systemSettings.language?.locale) : systemSettings.language?.locale);
       const accessibility = systemSettings.accessibility || {};
       const activeWallpaper = settings.wallpaper === "custom" && settings.customWallpaper?.dataURL
         ? "custom"

@@ -5,13 +5,14 @@
   if (!coreUtils) throw new Error("ZeTer OS context menu UI utils require core utils.");
 
   const { escapeHtml, clamp } = coreUtils;
+  const tr = (key, fallback, params) => window.ZETER_LOCALIZATION?.t(key, params) ?? fallback;
 
   function contextMenuButtonHTML({ icon = "", label = "" } = {}) {
     return `<span>${icon} ${escapeHtml(label)}</span>`;
   }
 
   function contextMenuCloseButtonHTML() {
-    return `<span>✕ Закрыть</span>`;
+    return `<span>✕ ${escapeHtml(tr("legacy.close", "Закрыть"))}</span>`;
   }
 
   function buildItemContextMenuEntries({
@@ -25,18 +26,18 @@
   } = {}) {
     if (!item) return [];
     const entries = [
-      { icon, label: "Открыть", action: { type: "open" } },
-      { icon: "✏️", label: item.type === "folder" ? "Переименовать папку" : "Переименовать", action: { type: "rename" } },
-      { icon: "📋", label: "Дублировать", action: { type: "duplicate" } }
+      { icon, label: tr("legacy.open", "Открыть"), action: { type: "open" } },
+      { icon: "✏️", label: item.type === "folder" ? tr("context.rename_folder", "Переименовать папку") : tr("legacy.rename", "Переименовать"), action: { type: "rename" } },
+      { icon: "📋", label: tr("context.duplicate", "Дублировать"), action: { type: "duplicate" } }
     ];
 
-    if (item.type === "folder") entries.push({ icon: "⚙️", label: "Настройка папки", action: { type: "item-settings" } });
-    if (item.type === "shortcut") entries.push({ icon: "⚙️", label: "Настройка ярлыка", action: { type: "item-settings" } });
+    if (item.type === "folder") entries.push({ icon: "⚙️", label: tr("context.folder_settings", "Настройка папки"), action: { type: "item-settings" } });
+    if (item.type === "shortcut") entries.push({ icon: "⚙️", label: tr("context.shortcut_settings", "Настройка ярлыка"), action: { type: "item-settings" } });
 
     if (canPinToStart) {
       entries.push({
         icon: "⭐",
-        label: item.pinnedInStart ? "Открепить из Пуска" : "Закрепить в Пуске",
+        label: item.pinnedInStart ? tr("context.unpin_start", "Открепить из Пуска") : tr("context.pin_start", "Закрепить в Пуске"),
         action: { type: "set-start-pinned", pinned: !item.pinnedInStart }
       });
     }
@@ -44,33 +45,33 @@
     if (pinAppId) {
       entries.push({
         icon: "📌",
-        label: taskbarPinned ? `Открепить ${taskbarAppName} от нижней панели` : `Закрепить ${taskbarAppName} на нижней панели`,
+        label: taskbarPinned ? tr("context.unpin_named", `Открепить ${taskbarAppName} от нижней панели`, {name: taskbarAppName}) : tr("context.pin_named", `Закрепить ${taskbarAppName} на нижней панели`, {name: taskbarAppName}),
         action: { type: "set-taskbar-pinned", appId: pinAppId, pinned: !taskbarPinned }
       });
     }
 
-    if (item.type === "folder") entries.push({ icon: "☑️", label: "Создать список задач в папке", action: { type: "create-task-list" } });
-    if (item.type === "note") entries.push({ icon: "🗒️", label: "Сделать стикером на рабочем столе", action: { type: "make-sticky" } });
-    if (item.parent !== desktopRootId) entries.push({ icon: "🖥️", label: "На рабочий стол", action: { type: "move-to-desktop" } });
-    if (item.type !== "app") entries.push({ icon: "🔗", label: "Скопировать путь расположения", action: { type: "copy-location" } });
+    if (item.type === "folder") entries.push({ icon: "☑️", label: tr("context.create_tasklist_in_folder", "Создать список задач в папке"), action: { type: "create-task-list" } });
+    if (item.type === "note") entries.push({ icon: "🗒️", label: tr("context.make_sticky", "Сделать стикером на рабочем столе"), action: { type: "make-sticky" } });
+    if (item.parent !== desktopRootId) entries.push({ icon: "🖥️", label: tr("context.move_desktop", "На рабочий стол"), action: { type: "move-to-desktop" } });
+    if (item.type !== "app") entries.push({ icon: "🔗", label: tr("context.copy_location", "Скопировать путь расположения"), action: { type: "copy-location" } });
 
     entries.push(
-      { icon: "ℹ️", label: "Свойства", action: { type: "properties" } },
+      { icon: "ℹ️", label: tr("context.properties", "Свойства"), action: { type: "properties" } },
       { type: "separator" },
-      { icon: "🗑️", label: "Удалить", action: { type: "delete" } }
+      { icon: "🗑️", label: tr("legacy.delete", "Удалить"), action: { type: "delete" } }
     );
     return entries;
   }
 
   function buildStartAppContextMenuEntries({ app, appId = "", taskbarPinned = false } = {}) {
     if (!app) return [];
-    const entries = [{ icon: app.icon, label: "Открыть", action: { type: "open" } }];
+    const entries = [{ icon: app.icon, label: tr("legacy.open", "Открыть"), action: { type: "open" } }];
     if (appId === "search") {
-      entries.push({ icon: "⌕", label: "Поиск уже закреплён", action: { type: "search-pinned" } });
+      entries.push({ icon: "⌕", label: tr("context.search_already_pinned", "Поиск уже закреплён"), action: { type: "search-pinned" } });
     } else {
       entries.push({
         icon: "📌",
-        label: taskbarPinned ? "Открепить от нижней панели" : "Закрепить на нижней панели",
+        label: taskbarPinned ? tr("context.unpin_taskbar", "Открепить от нижней панели") : tr("context.pin_taskbar", "Закрепить на нижней панели"),
         action: { type: "set-taskbar-pinned", pinned: !taskbarPinned }
       });
     }
@@ -80,60 +81,60 @@
   function buildStartItemContextMenuEntries({ item, icon = "" } = {}) {
     if (!item) return [];
     return [
-      { icon, label: "Открыть", action: { type: "open" } },
-      { icon: "⭐", label: "Открепить из Пуска", action: { type: "set-start-pinned", pinned: false } }
+      { icon, label: tr("legacy.open", "Открыть"), action: { type: "open" } },
+      { icon: "⭐", label: tr("context.unpin_start", "Открепить из Пуска"), action: { type: "set-start-pinned", pinned: false } }
     ];
   }
 
   function buildRunningTaskbarWindowMenuEntries({ app = null, canPinToTaskbar = false, taskbarPinned = false } = {}) {
-    const entries = [{ icon: app?.icon || "□", label: "Показать окно", action: { type: "show-window" } }];
+    const entries = [{ icon: app?.icon || "□", label: tr("context.show_window", "Показать окно"), action: { type: "show-window" } }];
     if (app && canPinToTaskbar) {
       entries.push({
         icon: "📌",
-        label: taskbarPinned ? "Открепить приложение от панели" : "Закрепить приложение на панели",
+        label: taskbarPinned ? tr("context.unpin_app", "Открепить приложение от панели") : tr("context.pin_app", "Закрепить приложение на панели"),
         action: { type: "set-taskbar-pinned", pinned: !taskbarPinned }
       });
     }
-    entries.push({ type: "separator" }, { icon: "×", label: "Закрыть окно", action: { type: "close-window" } });
+    entries.push({ type: "separator" }, { icon: "×", label: tr("legacy.close_window", "Закрыть окно"), action: { type: "close-window" } });
     return entries;
   }
 
   function buildTaskbarPinnedAppMenuEntries({ app = null } = {}) {
     if (!app) return [];
     return [
-      { icon: app.icon, label: "Открыть", action: { type: "open" } },
-      { icon: "📌", label: "Открепить от нижней панели", action: { type: "set-taskbar-pinned", pinned: false } }
+      { icon: app.icon, label: tr("legacy.open", "Открыть"), action: { type: "open" } },
+      { icon: "📌", label: tr("context.unpin_taskbar", "Открепить от нижней панели"), action: { type: "set-taskbar-pinned", pinned: false } }
     ];
   }
 
   function buildSnapMenuEntries() {
     return [
-      { icon: "◧", label: "Левая половина", action: { type: "snap", mode: "left" } },
-      { icon: "◨", label: "Правая половина", action: { type: "snap", mode: "right" } },
-      { icon: "▣", label: "На весь экран", action: { type: "snap", mode: "max" } },
-      { icon: "□", label: "Восстановить", action: { type: "restore" } }
+      { icon: "◧", label: tr("legacy.left_half", "Левая половина"), action: { type: "snap", mode: "left" } },
+      { icon: "◨", label: tr("legacy.right_half", "Правая половина"), action: { type: "snap", mode: "right" } },
+      { icon: "▣", label: tr("legacy.full_screen", "На весь экран"), action: { type: "snap", mode: "max" } },
+      { icon: "□", label: tr("context.restore_window", "Восстановить"), action: { type: "restore" } }
     ];
   }
 
   function buildLockedTaskbarMenuEntries(kind = "") {
-    if (kind === "start") return [{ icon: "⊞", label: "Меню Пуск закреплено", action: { type: "locked-start" } }];
-    if (kind === "search") return [{ icon: "⌕", label: "Поиск закреплён", action: { type: "locked-search" } }];
+    if (kind === "start") return [{ icon: "⊞", label: tr("context.start_pinned", "Меню Пуск закреплено"), action: { type: "locked-start" } }];
+    if (kind === "search") return [{ icon: "⌕", label: tr("context.search_pinned", "Поиск закреплён"), action: { type: "locked-search" } }];
     return [];
   }
 
   function buildDesktopMenuEntries() {
     return [
-      { icon: "🔄", label: "Обновить", action: { type: "refresh" } },
-      { icon: "📁", label: "Новая папка", action: { type: "create-folder" } },
-      { icon: "📄", label: "Создать файл", action: { type: "create-file" } },
-      { icon: "🔗", label: "Создать ярлык", action: { type: "create-shortcut" } },
-      { icon: "▦", label: "Новая таблица", action: { type: "create-table" } },
-      { icon: "☑️", label: "Создать список задач", action: { type: "create-task-list" } },
-      { icon: "🗒️", label: "Новая заметка", action: { type: "create-note" } },
+      { icon: "🔄", label: tr("legacy.refresh", "Обновить"), action: { type: "refresh" } },
+      { icon: "📁", label: tr("legacy.new_folder", "Новая папка"), action: { type: "create-folder" } },
+      { icon: "📄", label: tr("context.create_file", "Создать файл"), action: { type: "create-file" } },
+      { icon: "🔗", label: tr("context.create_shortcut", "Создать ярлык"), action: { type: "create-shortcut" } },
+      { icon: "▦", label: tr("context.new_table", "Новая таблица"), action: { type: "create-table" } },
+      { icon: "☑️", label: tr("context.create_tasklist", "Создать список задач"), action: { type: "create-task-list" } },
+      { icon: "🗒️", label: tr("legacy.new_note", "Новая заметка"), action: { type: "create-note" } },
       { type: "separator" },
-      { icon: "💾", label: "Экспорт ZIP-бэкапа", action: { type: "export" } },
-      { icon: "📥", label: "Импорт ZIP/JSON-бэкапа", action: { type: "import" } },
-      { icon: "⚙️", label: "Настройки", action: { type: "settings" } }
+      { icon: "💾", label: tr("context.export_backup", "Экспорт ZIP-бэкапа"), action: { type: "export" } },
+      { icon: "📥", label: tr("context.import_backup", "Импорт ZIP/JSON-бэкапа"), action: { type: "import" } },
+      { icon: "⚙️", label: tr("legacy.settings", "Настройки"), action: { type: "settings" } }
     ];
   }
 
@@ -218,31 +219,31 @@
 
   function buildExplorerEmptyAreaMenuEntries({ showInExplorerTree = false } = {}) {
     return [
-      { icon: "🔄", label: "Обновить", action: { type: "refresh" } },
-      { icon: "☑️", label: "Выделить всё", action: { type: "select-all" } },
-      { icon: "📁", label: "Новая папка", action: { type: "create-folder", showInExplorerTree } },
-      { icon: "📄", label: "Создать файл", action: { type: "create-file" } },
-      { icon: "🔗", label: "Создать ярлык", action: { type: "create-shortcut" } },
-      { icon: "▦", label: "Новая таблица", action: { type: "create-table" } },
-      { icon: "☑️", label: "Создать список задач", action: { type: "create-task-list" } },
-      { icon: "🗒️", label: "Новая заметка", action: { type: "create-note" } },
-      { icon: "📘", label: "Markdown файл", action: { type: "create-markdown" } }
+      { icon: "🔄", label: tr("legacy.refresh", "Обновить"), action: { type: "refresh" } },
+      { icon: "☑️", label: tr("legacy.select_all", "Выделить всё"), action: { type: "select-all" } },
+      { icon: "📁", label: tr("legacy.new_folder", "Новая папка"), action: { type: "create-folder", showInExplorerTree } },
+      { icon: "📄", label: tr("context.create_file", "Создать файл"), action: { type: "create-file" } },
+      { icon: "🔗", label: tr("context.create_shortcut", "Создать ярлык"), action: { type: "create-shortcut" } },
+      { icon: "▦", label: tr("context.new_table", "Новая таблица"), action: { type: "create-table" } },
+      { icon: "☑️", label: tr("context.create_tasklist", "Создать список задач"), action: { type: "create-task-list" } },
+      { icon: "🗒️", label: tr("legacy.new_note", "Новая заметка"), action: { type: "create-note" } },
+      { icon: "📘", label: tr("context.markdown_file", "Markdown файл"), action: { type: "create-markdown" } }
     ];
   }
 
   function buildExplorerFolderMenuEntries() {
     return [
-      { icon: "📂", label: "Открыть", action: { type: "open" } },
-      { icon: "＋", label: "Открыть во вкладке", action: { type: "open-in-tab" } },
-      { icon: "🪟", label: "Открыть отдельным окном", action: { type: "open-in-window" } },
-      { icon: "✏️", label: "Переименовать папку", action: { type: "rename" } },
-      { icon: "📋", label: "Дублировать", action: { type: "duplicate" } },
-      { icon: "⚙️", label: "Настройка папки", action: { type: "item-settings" } },
-      { icon: "☑️", label: "Создать список задач в папке", action: { type: "create-task-list" } },
-      { icon: "🔗", label: "Скопировать путь расположения", action: { type: "copy-location" } },
-      { icon: "ℹ️", label: "Свойства", action: { type: "properties" } },
+      { icon: "📂", label: tr("legacy.open", "Открыть"), action: { type: "open" } },
+      { icon: "＋", label: tr("context.open_tab", "Открыть во вкладке"), action: { type: "open-in-tab" } },
+      { icon: "🪟", label: tr("context.open_window", "Открыть отдельным окном"), action: { type: "open-in-window" } },
+      { icon: "✏️", label: tr("context.rename_folder", "Переименовать папку"), action: { type: "rename" } },
+      { icon: "📋", label: tr("context.duplicate", "Дублировать"), action: { type: "duplicate" } },
+      { icon: "⚙️", label: tr("context.folder_settings", "Настройка папки"), action: { type: "item-settings" } },
+      { icon: "☑️", label: tr("context.create_tasklist_in_folder", "Создать список задач в папке"), action: { type: "create-task-list" } },
+      { icon: "🔗", label: tr("context.copy_location", "Скопировать путь расположения"), action: { type: "copy-location" } },
+      { icon: "ℹ️", label: tr("context.properties", "Свойства"), action: { type: "properties" } },
       { type: "separator" },
-      { icon: "🗑️", label: "Удалить", action: { type: "delete" } }
+      { icon: "🗑️", label: tr("legacy.delete", "Удалить"), action: { type: "delete" } }
     ];
   }
 

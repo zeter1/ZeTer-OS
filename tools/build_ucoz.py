@@ -19,7 +19,6 @@ from urllib.parse import unquote, urlsplit
 from build_release import ReleaseBuildError, _ensure_source_file, _is_link_like, _zip_info, read_project_version, sha256_file
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-UCOZ_SITE_DIRECTORY = "/zeteros/"
 REGISTER_SOURCE = 'navigatorRef.serviceWorker.register("service-worker.js")'
 REGISTER_TARGET = 'navigatorRef.serviceWorker.register("../../service-worker.js", { scope: "../../", updateViaCache: "none" })'
 
@@ -322,7 +321,7 @@ def validate_ucoz_paths(files: dict[str, bytes]) -> None:
     children: dict[str, set[str]] = {}
     for name in files:
         parts = name.split("/")
-        if len(UCOZ_SITE_DIRECTORY.strip("/").split("/")) + len(parts) - 1 > 10:
+        if 2 + len(parts) - 1 > 10:
             raise ReleaseBuildError(f"Превышена глубина 10 папок uCoz: {name}")
         for index, part in enumerate(parts):
             pattern = r"[A-Za-z0-9_-]+" if index < len(parts) - 1 else r"[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*"
@@ -493,7 +492,7 @@ def build_runtime_patch(source_archive: Path, output_dir: Path) -> UcozResult:
     destination = output_directory(PROJECT_ROOT, output_dir)
     plan = {"schema": 1, "mode": "runtime-only", "version": version, "build": build,
         "runtime": WEB_RUNTIME_VERSION, "source_archive_sha256": hashlib.sha256(source_bytes).hexdigest(),
-        "site_directory": UCOZ_SITE_DIRECTORY, "release_json_must_remain_unchanged": True,
+        "site_directory": "/portfolio/ZeTerOS/", "release_json_must_remain_unchanged": True,
         "uploads": [{"path": "service-worker.js", "local": str(destination / "service-worker.js"),
             "size": len(worker), "sha256": hashlib.sha256(worker).hexdigest()}]}
     outputs = {"service-worker.js": worker,

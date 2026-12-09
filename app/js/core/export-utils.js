@@ -5,6 +5,10 @@
   if (!protectionUtils) throw new Error("ZeTer OS export utils require security protection utils.");
   const { createBackupManifest, verifyBackupBlob, validateBackupStatePayload, checksum, stateSummary } = protectionUtils;
 
+  function backupText(key, fallback, params = {}) {
+    return window.ZETER_LOCALIZATION?.t(key, params) ?? fallback.replace(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g, (token, name) => Object.hasOwn(params, name) ? String(params[name]) : token);
+  }
+
   function fastStringHash(value = "") {
     const str = String(value);
     let h = 2166136261;
@@ -202,7 +206,7 @@
     entries.push({ path: "zeter-backup-manifest.json", blob: new BlobClass([JSON.stringify(manifest, null, 2)], { type: "application/json;charset=utf-8" }) });
     const zip = await createZipBlob(entries);
     const verification = await verifyBackupBlob(zip);
-    if (!verification.ok || !verification.verified) throw new Error("Не удалось проверить собранный ZIP-бэкап.");
+    if (!verification.ok || !verification.verified) throw new Error(backupText("security.backup.build_invalid", "Не удалось проверить собранный ZIP-бэкап."));
     try { Object.defineProperty(zip, "zeterVerification", { value: verification, configurable: true }); } catch {}
     return zip;
   }
@@ -530,18 +534,18 @@
       options.syncBeforeExport?.();
       const zip = await options.buildZip?.();
       const verification = zip?.zeterVerification || await verifyBackupBlob(zip);
-      if (!verification?.ok || !verification?.verified) throw new Error("ZIP создан, но не прошёл проверку манифеста и контрольных сумм.");
+      if (!verification?.ok || !verification?.verified) throw new Error(backupText("security.backup.export_invalid", "ZIP создан, но не прошёл проверку манифеста и контрольных сумм."));
       const fileName = options.fileName?.();
       const downloadResult = await options.download?.(fileName, zip);
       if (downloadResult?.cancelled) return null;
       options.markBackup?.({ name: fileName, size: Number(zip?.size || 0), verification });
       await options.persistBackup?.();
       const sizeText = options.formatBytes?.(zip?.size || 0) || String(zip?.size || 0);
-      options.notify?.("Полный бэкап создан и проверен", `${sizeText} · Манифест и контрольные суммы в порядке. ZIP содержит JSON для восстановления и человекочитаемые данные.`);
+      options.notify?.(backupText("security.backup.export_verified", "Полный бэкап создан и проверен"), backupText("security.backup.export_detail", "{size} · Манифест и контрольные суммы в порядке. ZIP содержит JSON для восстановления и человекочитаемые данные.", { size: sizeText }));
       return { name: fileName, size: zip?.size || 0, verification, downloadResult };
     } catch (error) {
       options.logError?.(error);
-      options.notify?.("Ошибка сохранения", error?.message || "Не удалось собрать данные ОС.");
+      options.notify?.(backupText("security.backup.export_failed", "Ошибка сохранения"), error?.message || backupText("security.backup.build_failed", "Не удалось собрать данные ОС."));
       return null;
     }
   }

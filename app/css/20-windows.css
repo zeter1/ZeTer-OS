@@ -34,6 +34,9 @@
 .context-menu { position: absolute; width: 250px; z-index: 7000; border-radius: 18px; padding: 8px; }
 .context-menu-items { display: contents; }
 .context-menu button { width: 100%; border-radius: 12px; padding: 10px 12px; background: transparent; text-align: left; display: flex; justify-content: space-between; gap: 10px; }
+.context-menu button { overflow-wrap: anywhere; min-width: 0; }
+html[dir="rtl"] .context-menu { direction: rtl; text-align: start; }
+html[dir="rtl"] .context-menu button { text-align: start; }
 .context-menu button:hover { background: rgba(255,255,255,.14); }
 .context-menu hr { border: 0; border-top: 1px solid var(--stroke); margin: 6px; }
 .drag-ghost { position: fixed; z-index: 9999; pointer-events: none; min-width: 120px; padding: 10px 12px; border-radius: 16px; background: rgba(20,25,45,.78); border: 1px solid rgba(255,255,255,.25); box-shadow: 0 20px 65px rgba(0,0,0,.38); display: flex; gap: 8px; align-items: center; }
@@ -43,7 +46,7 @@
 .toast-stack { position: absolute; right: 18px; bottom: 86px; display: grid; gap: 9px; z-index: 7200; }
 .toast { width: min(360px, calc(100vw - 36px)); border-radius: 18px; padding: 13px 14px; background: rgba(20,25,45,.76); border: 1px solid rgba(255,255,255,.22); box-shadow: 0 20px 70px rgba(0,0,0,.34); backdrop-filter: none; -webkit-backdrop-filter: none; animation: toast .22s ease; }
 @keyframes toast { from { transform: translateY(10px); opacity: 0; } }
-.toast b, .toast span { display: block; }
+.toast b, .toast span { display: block; min-width: 0; overflow-wrap: anywhere; }
 .toast span { color: var(--muted); font-size: 12px; margin-top: 3px; }
 
 .lock-screen { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; background: radial-gradient(circle at 80% 16%, rgba(122,168,255,.38), transparent 35%), linear-gradient(135deg, rgba(5,7,17,.93), rgba(31,17,64,.94)); }

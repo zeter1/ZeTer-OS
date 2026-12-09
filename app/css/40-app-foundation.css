@@ -682,7 +682,8 @@ body.zeter-large-controls .settings .settings-toggle input:checked::after { left
 .monitor-app .monitor-card:hover { border-color: var(--accent); background: rgba(122,168,255,.08); }
 .monitor-app .monitor-card.warn { border-color: rgba(255,194,97,.5); background: rgba(255,194,97,.07); }
 .monitor-app .monitor-card.bad { border-color: rgba(255,95,121,.5); background: rgba(255,95,121,.07); }
-.monitor-app .monitor-card b { font-variant-numeric: tabular-nums; font-size: clamp(22px, 3cqw, 32px); }
+.monitor-app .monitor-card b { font-variant-numeric: tabular-nums; font-size: clamp(22px, 3cqw, 32px); line-height: 1.15; }
+.monitor-app .monitor-card span, .monitor-app .monitor-card b, .monitor-app .monitor-card small { white-space: normal; overflow-wrap: anywhere; overflow: visible; text-overflow: clip; }
 .monitor-app .monitor-card em { color: var(--muted); font-size: 11px; font-style: normal; }
 .monitor-app .monitor-panel { background: rgba(255,255,255,.035); border-radius: 16px; }
 .monitor-app .monitor-tabs, .monitor-app .monitor-period { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -1411,4 +1412,15 @@ body.zeter-large-controls .settings .settings-toggle input:checked::after { left
   .rich-editor-find input {
     flex-basis: calc(100% - 100px);
   }
+}
+
+/* Preserve physical desktop coordinates and drag/snap semantics, mirror text-first UI. */
+html[dir="rtl"] #os { direction: ltr; }
+html[dir="rtl"] :is(.settings,#start-menu,#top-menu,#notification-center,#quick-panel,#global-search,#taskbar-overflow-panel,.lock-card) { direction: rtl; text-align: start; }
+html[dir="rtl"] :is(.settings-nav button,.settings-search-results button,.settings-field) { text-align: start; }
+html[dir="rtl"] .settings-sidebar { border-right: 0; border-inline-end: 1px solid var(--stroke); padding-inline: 0 18px; }
+html[dir="rtl"] .settings-eyebrow { letter-spacing: normal; }
+html[dir="rtl"] .settings [data-system-setting="language.locale"] { direction: ltr; }
+@container settings (max-width: 640px) {
+  html[dir="rtl"] .settings-sidebar { border-inline-end: 0; padding-inline: 0; }
 }

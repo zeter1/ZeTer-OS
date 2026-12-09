@@ -165,22 +165,28 @@
     return { segments, allDay, busyMinutes: intervals.reduce((sum, interval) => sum + interval.end - interval.start, 0), freeSlots, conflicts };
   }
 
+  function calendarDraftError(key, fallback, params = {}) {
+    const localizer = window.ZETER_LOCALIZATION;
+    const values = Object.fromEntries(Object.entries(params).map(([name, value]) => [name, localizer?.formatNumber?.(value) ?? String(value)]));
+    return new Error(localizer?.t(key, values) ?? fallback.replace(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g, (token, name) => Object.hasOwn(values, name) ? values[name] : token));
+  }
+
   function validateCalendarEventDraft(draft = {}) {
     const title = String(draft.title || "").trim();
-    if (!title || title.length > 500) throw new Error("Укажите название события, до 500 символов.");
-    if (!isCalendarDate(draft.date) || (draft.endDate && !isCalendarDate(draft.endDate))) throw new Error("Укажите существующую дату события.");
+    if (!title || title.length > 500) throw calendarDraftError("calendar.validation.title", "Укажите название события, до {max} символов.", {"max": 500});
+    if (!isCalendarDate(draft.date) || (draft.endDate && !isCalendarDate(draft.endDate))) throw calendarDraftError("calendar.validation.date", "Укажите существующую дату события.");
     const endDate = draft.endDate || draft.date;
-    if (endDate < draft.date) throw new Error("Дата окончания должна быть не раньше начала.");
+    if (endDate < draft.date) throw calendarDraftError("calendar.validation.date_order", "Дата окончания должна быть не раньше начала.");
     if (!draft.allDay) {
-      for (const key of ["start", "end"]) if (draft[key] && calendarTimeMinutes(draft[key]) === null) throw new Error("Проверьте время начала и окончания события.");
-      if (draft.end && !draft.start) throw new Error("Укажите время начала события.");
-      if (draft.start && draft.end && calendarEventDurationMinutes({ ...draft, endDate }) <= 0) throw new Error("Окончание должно быть позже начала. Для переноса через полночь выберите следующий день.");
+      for (const key of ["start", "end"]) if (draft[key] && calendarTimeMinutes(draft[key]) === null) throw calendarDraftError("calendar.validation.time", "Проверьте время начала и окончания события.");
+      if (draft.end && !draft.start) throw calendarDraftError("calendar.validation.start_time", "Укажите время начала события.");
+      if (draft.start && draft.end && calendarEventDurationMinutes({ ...draft, endDate }) <= 0) throw calendarDraftError("calendar.validation.duration", "Окончание должно быть позже начала. Для переноса через полночь выберите следующий день.");
     }
-    if (draft.repeatUntil && (!isCalendarDate(draft.repeatUntil) || draft.repeatUntil < draft.date)) throw new Error("Дата окончания повторов должна быть не раньше начала.");
-    if (draft.repeatInterval !== undefined && (!Number.isInteger(Number(draft.repeatInterval)) || Number(draft.repeatInterval) < 1 || Number(draft.repeatInterval) > 365)) throw new Error("Интервал повторов должен быть от 1 до 365.");
-    if (draft.repeatWeekdays !== undefined && (!Array.isArray(draft.repeatWeekdays) || draft.repeatWeekdays.some(day => !Number.isInteger(day) || day < 0 || day > 6))) throw new Error("Проверьте дни недели повторения.");
-    if (draft.excludedDates !== undefined && (!Array.isArray(draft.excludedDates) || draft.excludedDates.some(iso => !isCalendarDate(iso)))) throw new Error("Проверьте исключённые даты: нужны существующие даты в формате ГГГГ-ММ-ДД.");
-    if (draft.excludedDates && new Set(draft.excludedDates).size > 1000) throw new Error("Можно указать не больше 1000 исключённых дат.");
+    if (draft.repeatUntil && (!isCalendarDate(draft.repeatUntil) || draft.repeatUntil < draft.date)) throw calendarDraftError("calendar.validation.repeat_until", "Дата окончания повторов должна быть не раньше начала.");
+    if (draft.repeatInterval !== undefined && (!Number.isInteger(Number(draft.repeatInterval)) || Number(draft.repeatInterval) < 1 || Number(draft.repeatInterval) > 365)) throw calendarDraftError("calendar.validation.repeat_interval", "Интервал повторов должен быть от {min} до {max}.", {"min": 1, "max": 365});
+    if (draft.repeatWeekdays !== undefined && (!Array.isArray(draft.repeatWeekdays) || draft.repeatWeekdays.some(day => !Number.isInteger(day) || day < 0 || day > 6))) throw calendarDraftError("calendar.validation.repeat_weekdays", "Проверьте дни недели повторения.");
+    if (draft.excludedDates !== undefined && (!Array.isArray(draft.excludedDates) || draft.excludedDates.some(iso => !isCalendarDate(iso)))) throw calendarDraftError("calendar.validation.excluded_dates", "Проверьте исключённые даты: нужны существующие даты в формате ГГГГ-ММ-ДД.");
+    if (draft.excludedDates && new Set(draft.excludedDates).size > 1000) throw calendarDraftError("calendar.validation.excluded_limit", "Можно указать не больше {max} исключённых дат.", {"max": 1000});
     return normalizeCalendarEvent({ ...draft, title, endDate });
   }
 
@@ -202,20 +208,21 @@
 
   function categoryName(category, categories = []) {
     const id = normalizeCalendarCategory(category);
-    if (CALENDAR_CATEGORY_NAMES[id]) return CALENDAR_CATEGORY_NAMES[id];
-    return dataNormalizers.normalizeCalendarCategories(categories).find(item => item.id === id)?.name || "Категория недоступна";
+    if (Object.hasOwn(CALENDAR_CATEGORY_NAMES, id)) return window.ZETER_LOCALIZATION?.t("calendar.category."+id) ?? CALENDAR_CATEGORY_NAMES[id];
+    return dataNormalizers.normalizeCalendarCategories(categories).find(item => item.id === id)?.name || (window.ZETER_LOCALIZATION?.t("calendar.category.unavailable") ?? "Категория недоступна");
   }
 
   function calendarTitleText(calendar = {}, formatDate = value => String(value || ""), weekStart = "monday") {
     const view = calendar.view || "month";
     const date = parseISO(calendar.date || todayISO());
-    if (view === "month") return date.toLocaleDateString("ru-RU", { month: "long", year: "numeric" });
+    if (view === "month") return date.toLocaleDateString(window.ZETER_LOCALIZATION?.language() || "ru-RU", { month: "long", year: "numeric", calendar: "gregory" });
     if (view === "week") {
       const start = startOfWeek(date, weekStart);
-      return `Неделя ${formatDate(start)} \u2014 ${formatDate(addDays(start, 6))}`;
+      const from = formatDate(start), to = formatDate(addDays(start, 6));
+      return window.ZETER_LOCALIZATION?.t("calendar.week_range", {from, to}) ?? `Неделя ${from} \u2014 ${to}`;
     }
     if (view === "day") return formatDate(calendar.selected || calendar.date, true);
-    return "Все события";
+    return window.ZETER_LOCALIZATION?.t("calendar.all_events") ?? "Все события";
   }
 
   function moveCalendarState(calendar = {}, action = "") {

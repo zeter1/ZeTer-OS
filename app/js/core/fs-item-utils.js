@@ -44,10 +44,10 @@
 
   function itemPath(item = {}, fs = {}, options = {}) {
     const parts = [item.name || "Элемент"];
-    let parent = fs?.[item.parent];
+    let parent = (Object.getOwnPropertyDescriptor(fs ?? {}, item.parent)?.value);
     while (parent) {
       parts.unshift(parent.name || parent.id);
-      parent = fs[parent.parent];
+      parent = (Object.getOwnPropertyDescriptor(fs ?? {}, parent.parent)?.value);
     }
     if (typeof options.isDesktopRoot === "function" && options.isDesktopRoot(item.parent)) {
       const desktopName = typeof options.desktopName === "function" ? options.desktopName(item.parent) : item.parent;
@@ -245,7 +245,7 @@
           let position = clientToDesktopPosition(Number.isFinite(x) ? x : 80, Number.isFinite(y) ? y : 80);
           if (isDesktopRoot(parent)) {
             position = findFreeDesktopPosition(parent, x, y, draft.id);
-          } else if (state.fs[parent]?.type === "folder") {
+          } else if ((Object.getOwnPropertyDescriptor(state.fs ?? {}, parent)?.value)?.type === "folder") {
             position = findFreeFolderPosition(parent, Number.isFinite(x) ? x : 36, Number.isFinite(y) ? y : 36, draft.id);
           }
           return position;
@@ -259,7 +259,7 @@
       state.fs[id] = result.item;
       saveState();
       renderAllFileSurfaces();
-      notify("Создано", state.fs[id].name);
+      notify("Создано", (Object.getOwnPropertyDescriptor(state.fs ?? {}, id)?.value).name);
       return id;
     }
 
@@ -272,10 +272,10 @@
     }
 
     async function renameItem(itemId) {
-      const item = getState().fs[itemId];
+      const item = (Object.getOwnPropertyDescriptor(getState().fs ?? {}, itemId)?.value);
       if (!item) return false;
       const name = await requestText("Новое имя:", item.name, { title: "Переименовать" });
-      if (!name || !name.trim() || getState().fs[itemId] !== item) return false;
+      if (!name || !name.trim() || (Object.getOwnPropertyDescriptor(getState().fs ?? {}, itemId)?.value) !== item) return false;
       const clean = name.trim();
       if (item.type === "folder" && folderExists(item.parent, clean, item.id)) {
         notify("Папка уже существует", `В этом месте уже есть папка «${clean}». Адреса папок должны быть уникальными.`);
@@ -293,7 +293,7 @@
 
     function duplicateItem(itemId) {
       const state = getState();
-      const item = state.fs[itemId];
+      const item = (Object.getOwnPropertyDescriptor(state.fs ?? {}, itemId)?.value);
       if (!item) return null;
       const copy = duplicateFsItem(item, {
         uid: createId,
@@ -315,7 +315,7 @@
     }
 
     function showProperties(itemId) {
-      const item = getState().fs[itemId];
+      const item = (Object.getOwnPropertyDescriptor(getState().fs ?? {}, itemId)?.value);
       if (!item) return false;
       showAlert(buildPropertiesText({
         name: item.name,
@@ -361,7 +361,7 @@
         content: "",
         extension: name.toLowerCase().endsWith(".csv") ? "csv" : "table"
       });
-      getState().fs[id].content = tableToCSV(getState().fs[id]);
+      (Object.getOwnPropertyDescriptor(getState().fs ?? {}, id)?.value).content = tableToCSV((Object.getOwnPropertyDescriptor(getState().fs ?? {}, id)?.value));
       saveState();
       if (createOptions.openAfter !== false) openItem(id);
       return id;

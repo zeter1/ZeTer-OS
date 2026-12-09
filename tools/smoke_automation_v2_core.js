@@ -460,7 +460,10 @@ async function verifyCategories() {
     refreshWindow: () => { tx.currentView = { error: "" }; },
     saveState: () => Promise.reject(new Error("storage unavailable"))
   };
+  tx.window = tx;
   vm.createContext(tx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, "app", "js", "core", "state-maintenance-utils.js"), "utf8"), tx);
+  tx.replaceStateContents = tx.ZETER_STATE_MAINTENANCE_UTILS.replaceStateContents;
   vm.runInContext("let automationMutationChain = Promise.resolve();", tx);
   const appSource = fs.readFileSync(appSourcePath, "utf8");
   for (const name of ["refreshAutomationSurfaces", "queueAutomationMutation", "restoreAutomationExactSnapshot", "persistAutomationMutation"]) {
@@ -495,7 +498,10 @@ async function verifySeparateWindowAdapters() {
   tx.currentWorkspace = () => tx.state;
   tx.deskAutomations = () => tx.state.automations;
   tx.setDeskAutomations = next => (tx.state.automations = utils.normalizeAutomations(next));
+  tx.window = tx;
   vm.createContext(tx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, "app", "js", "core", "state-maintenance-utils.js"), "utf8"), tx);
+  tx.replaceStateContents = tx.ZETER_STATE_MAINTENANCE_UTILS.replaceStateContents;
   vm.runInContext("let automationMutationChain = Promise.resolve();", tx);
   for (const name of ["refreshAutomationSurfaces", "queueAutomationMutation", "restoreAutomationExactSnapshot", "persistAutomationMutation", "commitAutomationDraft", "openAutomationEditor", "returnToAutomations"]) {
     vm.runInContext(appSource.match(new RegExp(`^  function ${name}\\([\\s\\S]*?^  }`, "m"))[0], tx);

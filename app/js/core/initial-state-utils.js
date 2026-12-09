@@ -46,7 +46,7 @@
     item("app_editor", "app", "Текстовый редактор", "desktop", 128, 240, { appId: "editor" });
     item("app_photos", "app", "Фото", "desktop", 224, 240, { appId: "photos" });
     (config.DEFAULT_DESKTOP_APP_IDS || []).forEach((appId, index) => {
-      if (fs[`app_${appId}`]) return;
+      if ((Object.getOwnPropertyDescriptor(fs ?? {}, `app_${appId}`)?.value)) return;
       const name = appCatalog.APP_CATALOG_DEFINITIONS[appId].name;
       item(`app_${appId}`, "app", name, "desktop", 32 + Math.floor(index / 4) * 112, 24 + (index % 4) * 112, { appId });
     });

@@ -10,7 +10,7 @@
 
 Рабочие столы · окна и «Пуск» · Проводник · заметки и задачи · файлы · резервные копии
 
-[🚀 Запустить онлайн](https://dkoles.com/zeteros/index.html) · [⬇️ Скачать Windows-версию](https://github.com/zeter1/ZeTer-OS/releases) · [📋 История изменений](CHANGELOG.md) · [🐞 Сообщить об ошибке](https://github.com/zeter1/ZeTer-OS/issues)
+[🚀 Запустить онлайн](https://dkl.do.am/zeteros/index.html) · [⬇️ Скачать Windows-версию](https://github.com/zeter1/ZeTer-OS/releases) · [📋 История изменений](CHANGELOG.md) · [🐞 Сообщить об ошибке](https://github.com/zeter1/ZeTer-OS/issues)
 
 [![CI](https://github.com/zeter1/ZeTer-OS/actions/workflows/ci.yml/badge.svg)](https://github.com/zeter1/ZeTer-OS/actions/workflows/ci.yml)
 
@@ -19,34 +19,6 @@
 ZeTer OS — не отдельная операционная система и **не замена Windows**. Это приложение-оболочка, объединяющее повседневные инструменты в привычном интерфейсе с рабочим столом, окнами и меню «Пуск». Одна HTML/CSS/JavaScript-оболочка работает в браузере и в Windows-приложении, где Python и `pywebview` предоставляют локальное хранение и дополнительные возможности.
 
 > **Состояние проекта.** Готовые Windows-сборки опубликованы как **Prerelease** (предварительные версии). Перед обновлением или переносом сохраняйте данные. Версия исходников определяется в [`app/js/core/version.js`](app/js/core/version.js); она может отличаться от последнего [Windows-релиза](https://github.com/zeter1/ZeTer-OS/releases) и версии сайта на uCoz.
-
-## Скриншоты
-
-Шесть кадров браузерного интерфейса ZeTer OS с учебным проектом «Сайт мастерской». Нажмите на снимок, чтобы открыть его в полном размере.
-
-**Рабочий стол и меню «Пуск»**
-
-[![Рабочий стол и открытое меню «Пуск»](docs/images/zeter-os/01-desktop.jpg)](docs/images/zeter-os/01-desktop.jpg)
-
-**Доска задач**
-
-[![Доска задач проекта «Сайт мастерской»](docs/images/zeter-os/02-task-board.jpg)](docs/images/zeter-os/02-task-board.jpg)
-
-**Обзор проекта**
-
-[![Сроки и ход выполнения проекта](docs/images/zeter-os/03-project-overview.jpg)](docs/images/zeter-os/03-project-overview.jpg)
-
-**Календарь**
-
-[![Календарь со встречами и этапами проекта](docs/images/zeter-os/04-calendar.jpg)](docs/images/zeter-os/04-calendar.jpg)
-
-**Проводник**
-
-[![Папка с материалами учебного проекта](docs/images/zeter-os/05-file-explorer.jpg)](docs/images/zeter-os/05-file-explorer.jpg)
-
-**Форматирование текста**
-
-[![Выделенная строка и панель форматирования текста](docs/images/zeter-os/06-text-formatting.jpg)](docs/images/zeter-os/06-text-formatting.jpg)
 
 ## Содержание
 
@@ -67,7 +39,7 @@ ZeTer OS — не отдельная операционная система и 
 
 | Задача | Что выбрать | Что понадобится |
 | --- | --- | --- |
-| Просто посмотреть ZeTer OS | **[Открыть в браузере](https://dkoles.com/zeteros/index.html)** | Современный браузер, без установки |
+| Просто посмотреть ZeTer OS | **[Открыть в браузере](https://dkl.do.am/zeteros/index.html)** | Современный браузер, без установки |
 | Работать локально в Windows | **[Windows x64 ZIP из Releases](https://github.com/zeter1/ZeTer-OS/releases)** | Распаковать ZIP, WebView2 Runtime |
 | Изменять код или изучать проект | **[Запуск из исходников](#разработка-и-архитектура)** | Windows, Python 3, зависимости |
 | Узнать, что изменилось | **[CHANGELOG.md](CHANGELOG.md)** | Ничего скачивать не нужно |
@@ -78,7 +50,7 @@ ZeTer OS — не отдельная операционная система и 
 3. Откройте «Пуск» и запустите нужные приложения; окна можно организовать в рабочем пространстве.
 4. Перед работой с важными данными познакомьтесь с экспортом и резервными копиями.
 
-Для браузера достаточно [ссылки на приложение](https://dkoles.com/zeteros/index.html). **Не открывайте `app/index.html` двойным щелчком как замену штатного запуска desktop-версии**: при таком открытии не будет Python bridge.
+Для браузера достаточно [ссылки на приложение](https://dkl.do.am/zeteros/index.html). **Не открывайте `app/index.html` двойным щелчком как замену штатного запуска desktop-версии**: при таком открытии не будет Python bridge.
 
 На телефоне автоматически включается мобильный интерфейс: значки открываются касанием, окна занимают доступный экран, команды системы раскрываются по кнопке меню с тремя квадратиками сверху. Поиск вызывается лупой; уведомления со счётчиком находятся сверху, а нижняя панель служит для Пуска, возврата на рабочий стол и переключения приложений. Если все значки не помещаются, появляется кнопка с четырьмя квадратиками: она открывает полный список закреплённых приложений и открытых окон. Удержание значка открывает широкое меню действий снизу с названием материала и кнопкой «Закрыть». В шапке заметки видны «Новый», «Папка» и «Ещё»: последнее меню содержит копирование и скачивание TXT, HTML, DOCX. Для переноса данных между устройствами используй полный ZIP-архив; инструкция — [резервные копии](#сохранить-или-загрузить-резервную-копию).
 
@@ -133,7 +105,7 @@ ZeTer OS — не отдельная операционная система и 
 
 В Windows-версии для **редактирования импортированных DOC/DOCX** требуется отдельно установленный **LibreOffice**. В браузере некоторые функции могут быть недоступны или работать иначе.
 
-**Веб-адрес:** https://dkoles.com/zeteros/index.html. Версия сайта обновляется отдельно от GitHub Releases; данные находятся в хранилище браузера для конкретного origin (схема, хост, порт) и профиля. При смене origin данные автоматически не переносятся; используйте штатный экспорт/импорт резервной копии. Удаление данных сайта или профиля может привести к потере работы.
+**Веб-адрес:** https://dkl.do.am/zeteros/index.html. Версия сайта обновляется отдельно от GitHub Releases; данные находятся в хранилище браузера для конкретного сайта и профиля. Удаление данных сайта или профиля может привести к потере работы.
 
 ## Установка Windows-версии
 
@@ -299,21 +271,8 @@ node tools/run_smokes.js
 - Загрузка и восстановление ZIP требуют выбора пользователем; автоматический обмен через Google Drive из интерфейса отключён.
 - **Нет открытой лицензии:** доступность исходников на GitHub не означает разрешения свободно копировать, изменять или распространять код.
 
-**Разработчик:** [GitHub zeter1](https://github.com/zeter1)
+**Разработчик:** [GitHub zeter1](https://github.com/zeter1) · [Email](mailto:zeter11@gmail.com) · [Telegram](https://t.me/zeter1) · [сообщество Telegram](https://t.me/zeterchat) · [LinkedIn](https://www.linkedin.com/in/zeter/)
+
+Другие профили: [Facebook](https://www.facebook.com/zeter1) · [ВКонтакте](https://vk.ru/zeter1) · [Instagram](https://www.instagram.com/zeter1992/) · [TenChat](https://tenchat.ru/zeter) · [X](https://x.com/zeter1) · [Threads](https://www.threads.com/@zeter1992) · [Одноклассники](https://ok.ru/zeter1).
 
 Если хотите предложить улучшение или нашли ошибку, используйте [Issues](https://github.com/zeter1/ZeTer-OS/issues).
-
-## Контакты для связи:
-
-- [zeter11@gmail.com](mailto:zeter11@gmail.com)
-- [https://t.me/zeter1](https://t.me/zeter1)
-- [https://www.linkedin.com/in/zeter/](https://www.linkedin.com/in/zeter/)
-- [https://www.facebook.com/zeter1](https://www.facebook.com/zeter1)
-- [https://vk.ru/zeter1](https://vk.ru/zeter1)
-- [https://www.instagram.com/zeter1992/](https://www.instagram.com/zeter1992/)
-- [https://tenchat.ru/zeter](https://tenchat.ru/zeter)
-- [https://x.com/zeter1](https://x.com/zeter1)
-- [https://www.threads.com/@zeter1992](https://www.threads.com/@zeter1992)
-- [https://ok.ru/zeter1](https://ok.ru/zeter1)
-- [https://t.me/zeterchat](https://t.me/zeterchat) - Telegram-группа для общения
-- [https://dkoles.com/](https://dkoles.com/) - сайт.

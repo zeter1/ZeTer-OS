@@ -175,14 +175,18 @@ async function main() {
   let reloadCalls = 0;
   const rollbackToasts = [];
   const replacements = [];
+  const rollbackPoints = [{ id: "restore-save-failure", name: "Проверка отката", createdAt: 2, state: restoredState }];
   const rollbackController = securityUi.createSecurityRuntimeController({
     getState: () => activeState,
     shouldUseNativeStorage: () => true,
     loadNativeRestorePoints: async () => ({
-      points: [{ id: "restore-save-failure", name: "Проверка отката", createdAt: 2, state: restoredState }]
+      points: [...rollbackPoints]
     }),
     preflightNativeRestorePoint: async () => ({ ready: true }),
-    saveNativeRestorePoint: async () => ({ ok: true }),
+    saveNativeRestorePoint: async point => {
+      rollbackPoints.push(JSON.parse(JSON.stringify(point)));
+      return { ok: true, stateVerified: true };
+    },
     cloneForBackup: value => JSON.parse(JSON.stringify(value)),
     validateImportedState: value => value,
     replaceStateFromRestore: value => {

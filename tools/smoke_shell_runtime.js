@@ -227,4 +227,30 @@ for (const route of ["create", "quick", "import", "help"]) {
   assert.equal(shown, 1, "completed first launch must not reopen");
 }
 console.log("first-run routes and modal isolation smoke: ok");
+vm.runInContext(fs.readFileSync(path.join(__dirname,"../app/js/core/localization-utils.js"),"utf8"),sandbox);
+const localization = sandbox.window.ZETER_LOCALIZATION;
+for (const fixture of [
+  {native:"fr-FR",browser:["de-DE"],expected:"fr"},
+  {native:"it-IT",browser:["zh-Hans","en-US"],expected:"zh-CN"},
+  {native:null,browser:["it-IT"],expected:"ru"}
+]) {
+  const handlers={}, state={firstRunCompleted:false}; let persisted=null, renders=0;
+  const dialog={setAttribute(){},addEventListener(type,handler){handlers[type]=handler;},showModal(){},close(){},remove(){},querySelector(){return {focus(){}};},querySelectorAll(){return [];}};
+  const controller=sandbox.window.ZETER_SHELL_UI_UTILS.createShellRuntimeController({
+    navigatorRef:{languages:fixture.browser},locationRef:{protocol:"file:"},
+    documentRef:{querySelector(){return null;},createElement(){return dialog;},body:{appendChild(){}}},
+    getState:()=>state,getFirstRunLanguage:()=>fixture.native,
+    firstRunScreenHTML:()=>{renders++;return localization.firstRunPicker();},
+    completeFirstRun:async()=>{persisted=localization.language();state.firstRunCompleted=true;}
+  });
+  controller.showFirstRunScreen();
+  assert.equal(localization.language(),fixture.expected);
+  assert.ok(dialog.innerHTML.includes('value="'+fixture.expected+'" selected'));
+  assert.equal(persisted,null);
+  await handlers.change({target:{hasAttribute:name=>name==="data-first-language",value:"kk"}});
+  assert.equal(localization.language(),"kk");assert.equal(renders,2);
+  await handlers.click({target:{closest:selector=>selector.split(", ").includes("[data-first-quick]")}});
+  assert.equal(persisted,"kk");controller.showFirstRunScreen();assert.equal(renders,2);
+}
+console.log("first-run locale: native preference, browser fallback, Russian fallback and manual override: ok");
 })().catch(error => { console.error(error); process.exitCode = 1; });

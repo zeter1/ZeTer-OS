@@ -10,7 +10,7 @@
 
   function activeItemIdsForPermanentDelete(target = {}, ids = []) {
     const fs = target?.fs || {};
-    return [...asIdSet(ids)].filter(id => fs[id] && !fs[id].deletedAt && fs[id].parent !== LEGACY_DELETED_ROOT);
+    return [...asIdSet(ids)].filter(id => (Object.getOwnPropertyDescriptor(fs ?? {}, id)?.value) && !(Object.getOwnPropertyDescriptor(fs ?? {}, id)?.value).deletedAt && (Object.getOwnPropertyDescriptor(fs ?? {}, id)?.value).parent !== LEGACY_DELETED_ROOT);
   }
 
   function permanentlyRemoveItemsFromTarget(target = {}, ids = [], options = {}) {
@@ -18,7 +18,7 @@
     const expanded = typeof options.expandItemIdsInTarget === "function"
       ? options.expandItemIdsInTarget(target, ids)
       : ids;
-    const deletedIds = new Set([...asIdSet(expanded)].filter(id => fs[id]));
+    const deletedIds = new Set([...asIdSet(expanded)].filter(id => (Object.getOwnPropertyDescriptor(fs ?? {}, id)?.value)));
     if (!deletedIds.size) return { count: 0, deletedIds };
 
     if (typeof options.rememberDeletedIdsForNativePurge === "function") {
@@ -68,12 +68,12 @@
       const owner = getState();
       const roots = activeItemIdsForPermanentDelete(owner, ids).filter(id => !pendingIds.has(id));
       if (!roots.length) return Promise.resolve(0);
-      const records = roots.map(id => owner.fs[id]);
+      const records = roots.map(id => (Object.getOwnPropertyDescriptor(owner.fs ?? {}, id)?.value));
       const preview = new Set(expand(owner, roots));
       preview.forEach(id => pendingIds.set(id, (pendingIds.get(id) || 0) + 1));
       options.showPending?.(new Set(pendingIds.keys()));
       const pending = queue.catch(() => {}).then(() => transaction(async write => {
-        if (getState() !== owner || roots.some((id, index) => owner.fs[id] !== records[index])) return 0;
+        if (getState() !== owner || roots.some((id, index) => (Object.getOwnPropertyDescriptor(owner.fs ?? {}, id)?.value) !== records[index])) return 0;
         const selected = activeItemIdsForPermanentDelete(owner, roots);
         if (!selected.length) return 0;
         const candidate = clone(owner);
@@ -100,12 +100,12 @@
     }
 
     async function deleteItem(id, extra = {}) {
-      const item = getState().fs[id];
+      const item = (Object.getOwnPropertyDescriptor(getState().fs ?? {}, id)?.value);
       if (extra.expectedItem && item !== extra.expectedItem) return false;
       if (!activeItemIdsForPermanentDelete(getState(), [id]).length) return false;
       const name = item.name || "Элемент";
       if (!extra.skipConfirm && !await confirm(`Удалить «${name}»? Объект исчезнет из текущего состояния ZeTer OS. Физическая копия в data может временно сохраняться для точек восстановления и JSON-автокопий.`)) return false;
-      if (getState().fs[id] !== item) return false;
+      if ((Object.getOwnPropertyDescriptor(getState().fs ?? {}, id)?.value) !== item) return false;
       try {
         const count = await commit([id]);
         if (!count) return false;
@@ -120,10 +120,10 @@
     async function deleteItems(ids = []) {
       const selected = activeItemIdsForPermanentDelete(getState(), ids);
       if (!selected.length) return false;
-      const records = selected.map(id => getState().fs[id]);
+      const records = selected.map(id => (Object.getOwnPropertyDescriptor(getState().fs ?? {}, id)?.value));
       const label = selected.length === 1 ? `Удалить «${getState().fs[selected[0]].name}»?` : `Удалить выбранные элементы (${selected.length})?`;
       if (!await confirm(`${label} Объекты исчезнут из текущего состояния ZeTer OS. Физические копии в data могут временно сохраняться для точек восстановления и JSON-автокопий.`)) return false;
-      if (selected.some((id, index) => getState().fs[id] !== records[index])) return false;
+      if (selected.some((id, index) => (Object.getOwnPropertyDescriptor(getState().fs ?? {}, id)?.value) !== records[index])) return false;
       try {
         const count = await commit(selected);
         if (!count) return false;

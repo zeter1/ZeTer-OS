@@ -49,9 +49,9 @@
 
   function desktopDragSelectionIds(fs = {}, selectedIds = [], itemId = "", desktopRoot = "") {
     const selected = new Set(Array.from(selectedIds || []));
-    const item = fs?.[itemId];
+    const item = (Object.getOwnPropertyDescriptor(fs ?? {}, itemId)?.value);
     if (!item || item.parent !== desktopRoot || !selected.has(itemId)) return item ? [itemId] : [];
-    const group = [...selected].filter(id => fs?.[id]?.parent === desktopRoot && !fs[id].deletedAt && !fs[id].hiddenFromDesktop);
+    const group = [...selected].filter(id => (Object.getOwnPropertyDescriptor(fs ?? {}, id)?.value)?.parent === desktopRoot && !(Object.getOwnPropertyDescriptor(fs ?? {}, id)?.value).deletedAt && !(Object.getOwnPropertyDescriptor(fs ?? {}, id)?.value).hiddenFromDesktop);
     return group.length > 1 ? group : [itemId];
   }
 
@@ -76,6 +76,7 @@
     appearance = {},
     clampPosition = () => ({ x: 20, y: 20 }),
     itemIcon = () => "",
+    localizeItemName = (_item, name) => name,
     onSelect = () => {},
     onOpen = () => {},
     onShowMenu = () => {},
@@ -110,7 +111,8 @@
       icon.style.left = position.x + "px";
       icon.style.top = position.y + "px";
       const displayName = window.ZETER_EXPLORER_UI_UTILS?.explorerDisplayName?.(item, view.extensions) ?? item.name;
-      icon.innerHTML = desktopIconHTML({ icon: itemIcon(item), name: displayName });
+      const localizedName = localizeItemName(item, displayName);
+      icon.innerHTML = desktopIconHTML({ icon: itemIcon(item), name: localizedName });
       icon.addEventListener("click", event => {
         event.stopPropagation();
         if (icon.dataset.dragJustEnded === "1") return;
@@ -209,6 +211,7 @@
         selectedIds: getSelectedIds(),
         clampPosition,
         itemIcon,
+        localizeItemName: options.localizeItemName,
         onSelect: selectItem,
         onOpen,
         onShowMenu,
@@ -312,10 +315,10 @@
     function desktopRootOf(folderId) {
       if (isDesktopRoot(folderId) || isExplorerRoot(folderId)) return folderId;
       const fs = getState().fs;
-      let current = fs[folderId];
+      let current = (Object.getOwnPropertyDescriptor(fs ?? {}, folderId)?.value);
       while (current && current.parent) {
         if (isExplorerRoot(current.parent) || isDesktopRoot(current.parent)) return current.parent;
-        current = fs[current.parent];
+        current = (Object.getOwnPropertyDescriptor(fs ?? {}, current.parent)?.value);
       }
       return getExplorerRoot();
     }
@@ -324,11 +327,11 @@
       if (!item || item.deletedAt || item.parent === options.trashRoot) return false;
       if (item.parent === root) return true;
       const fs = getState().fs;
-      let parent = fs[item.parent];
+      let parent = (Object.getOwnPropertyDescriptor(fs ?? {}, item.parent)?.value);
       while (parent) {
         if (parent.parent === root || parent.id === root) return true;
         if (isDesktopRoot(parent.parent)) return parent.parent === root;
-        parent = fs[parent.parent];
+        parent = (Object.getOwnPropertyDescriptor(fs ?? {}, parent.parent)?.value);
       }
       return false;
     }
@@ -376,7 +379,7 @@
     }
 
     function openItem(itemId) {
-      const item = getState().fs[itemId];
+      const item = (Object.getOwnPropertyDescriptor(getState().fs ?? {}, itemId)?.value);
       if (!item) return;
       try {
         if (item.type === "app") return openApp(item.appId, item.appId === "tasks" ? { shortcutItemId: item.id } : {});
@@ -397,14 +400,14 @@
     function deskNoteStickies() {
       const workspace = currentWorkspace();
       workspace.noteStickies = normalizeDesktopStickies(workspace.noteStickies, {
-        getNote: noteId => getState().fs[noteId],
+        getNote: noteId => (Object.getOwnPropertyDescriptor(getState().fs ?? {}, noteId)?.value),
         isInWorkspace: note => itemInWorkspace(note, getDesktopRoot())
       });
       return workspace.noteStickies;
     }
 
     function makeNoteDesktopSticky(noteId) {
-      const item = getState().fs[noteId];
+      const item = (Object.getOwnPropertyDescriptor(getState().fs ?? {}, noteId)?.value);
       if (!item || item.type !== "note") return;
       const runtimeUi = getRuntimeUi();
       const result = upsertNoteSticky(deskNoteStickies(), noteId, { z: ++runtimeUi.stickyZ });
@@ -421,7 +424,7 @@
       return renderDesktopStickies({
         root,
         stickies: deskNoteStickies(),
-        getNote: noteId => getState().fs[noteId],
+        getNote: noteId => (Object.getOwnPropertyDescriptor(getState().fs ?? {}, noteId)?.value),
         nextZ: () => ++runtimeUi.stickyZ,
         getCurrentZ: () => runtimeUi.stickyZ,
         plainToRichHtml,
@@ -485,12 +488,12 @@
       const selected = new Set(ids);
       const directFolder = under?.closest?.("[data-folder-target]");
       const directId = directFolder?.dataset?.folderTarget;
-      if (directId && !selected.has(directId) && getState().fs[directId]?.type === "folder") {
+      if (directId && !selected.has(directId) && (Object.getOwnPropertyDescriptor(getState().fs ?? {}, directId)?.value)?.type === "folder") {
         return { id: directId, element: directFolder };
       }
       const drop = under?.closest?.("[data-folder-drop]") || under?.closest?.(".explorer-main")?.querySelector?.("[data-folder-drop]");
       const dropId = drop?.dataset?.folderDrop;
-      if (dropId && !selected.has(dropId) && getState().fs[dropId]?.type === "folder") {
+      if (dropId && !selected.has(dropId) && (Object.getOwnPropertyDescriptor(getState().fs ?? {}, dropId)?.value)?.type === "folder") {
         return { id: dropId, element: drop };
       }
       return null;
@@ -532,7 +535,7 @@
         const now = Date.now();
         let applied = 0;
         plan.positions.forEach(position => {
-          const item = getState().fs[position.id];
+          const item = (Object.getOwnPropertyDescriptor(getState().fs ?? {}, position.id)?.value);
           if (!item) return;
           if (options.applyItemPosition?.(item, desktopRoot, position, { now: () => now })) applied += 1;
         });
@@ -564,7 +567,7 @@
           const elements = new Map(desktopDragElements(ids).map(source => [source.dataset.itemId, source]));
           const items = ids.map(id => {
             const source = elements.get(id);
-            const current = fs[id];
+            const current = (Object.getOwnPropertyDescriptor(fs ?? {}, id)?.value);
             const renderedX = Number.parseFloat(source?.style?.left);
             const renderedY = Number.parseFloat(source?.style?.top);
             const rect = source?.getBoundingClientRect?.();
@@ -650,7 +653,7 @@
     }
 
     function moveItemToDesktop(itemId) {
-      const item = getState().fs[itemId];
+      const item = (Object.getOwnPropertyDescriptor(getState().fs ?? {}, itemId)?.value);
       if (!item) return false;
       const desktopRoot = getDesktopRoot();
       const position = layoutController.findFreePosition(desktopRoot, null, null, item.id);
@@ -666,7 +669,7 @@
     const itemActions = options.itemActions && typeof options.itemActions === "object" ? options.itemActions : {};
     const menuController = createDesktopContextMenuController({
       getDesktopRoot,
-      getItem: itemId => getState().fs[itemId],
+      getItem: itemId => (Object.getOwnPropertyDescriptor(getState().fs ?? {}, itemId)?.value),
       itemIcon,
       canPinToStart: options.canPinToStart,
       itemTaskbarAppId: options.itemTaskbarAppId,

@@ -7,7 +7,7 @@ const assert = require("node:assert/strict");
 const worker = fs.readFileSync(0, "utf8");
 
 async function scenario(failPrecache, reuseExisting = false) {
-  const base = "https://example.test/zeteros/";
+  const base = "https://example.test/portfolio/ZeTerOS/";
   const a = "v4-0-28-aaaaaaaaaaaaaaaa", b = "v0123456789abcd";
   const entryA = base + "releases/" + a + "/index.html";
   const entryB = base + "releases/" + b + "/index.html";
@@ -53,11 +53,11 @@ async function scenario(failPrecache, reuseExisting = false) {
     }
   };
   stores.set("zeter-ucoz-/other/-foreign", new Map([[complete, new Response("vffffffffffffff")]]));
-  stores.set("zeter-ucoz-/zeteros/-" + a, new Map([
+  stores.set("zeter-ucoz-/portfolio/ZeTerOS/-" + a, new Map([
     [complete, new Response(a)], [entryA, new Response("complete A")]
   ]));
   if (reuseExisting) {
-    stores.set("zeter-ucoz-/zeteros/-" + b, new Map([
+    stores.set("zeter-ucoz-/portfolio/ZeTerOS/-" + b, new Map([
       [complete, new Response(b)], [entryB, new Response("complete B")],
       [bootstrap, new Response("// entry B")], [slow, new Response("// cached app B")]
     ]));

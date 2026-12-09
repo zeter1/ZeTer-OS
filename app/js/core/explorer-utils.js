@@ -67,7 +67,7 @@
     const guard = new Set();
     while (id && id !== baseId && id !== rootId && !guard.has(id)) {
       guard.add(id);
-      const item = fs?.[id];
+      const item = (Object.getOwnPropertyDescriptor(fs ?? {}, id)?.value);
       if (!item || item.type !== "folder") break;
       chain.unshift({ id: item.id, name: item.name || folderLabel });
       id = item.parent;
@@ -139,7 +139,7 @@
 
   function isExplorerRootInTarget(target = {}, id) {
     return Object.values(target?.desktops || {}).some(desktop => desktop?.data?.explorerRootId === id) ||
-      target?.fs?.[id]?.systemRole === "explorerRoot";
+      (Object.getOwnPropertyDescriptor(target?.fs ?? {}, id)?.value)?.systemRole === "explorerRoot";
   }
 
   function explorerFolderRootContextForFs(fs = {}, folderId, options = {}) {
@@ -147,11 +147,11 @@
     const isDesktopRoot = typeof options.isDesktopRoot === "function" ? options.isDesktopRoot : () => false;
     if (isExplorerRoot(folderId)) return "explorer";
     if (isDesktopRoot(folderId)) return "desktop";
-    let item = fs?.[folderId];
+    let item = (Object.getOwnPropertyDescriptor(fs ?? {}, folderId)?.value);
     while (item && item.parent) {
       if (isExplorerRoot(item.parent)) return "explorer";
       if (isDesktopRoot(item.parent)) return "desktop";
-      item = fs?.[item.parent];
+      item = (Object.getOwnPropertyDescriptor(fs ?? {}, item.parent)?.value);
     }
     return "desktop";
   }
@@ -160,11 +160,11 @@
     const isDesktopRoot = typeof options.isDesktopRoot === "function" ? options.isDesktopRoot : () => false;
     if (!item) return false;
     if (item.id === explorerRoot || item.parent === explorerRoot) return true;
-    let parent = fs?.[item.parent];
+    let parent = (Object.getOwnPropertyDescriptor(fs ?? {}, item.parent)?.value);
     while (parent) {
       if (parent.id === explorerRoot || parent.parent === explorerRoot) return true;
       if (isDesktopRoot(parent.parent)) return false;
-      parent = fs?.[parent.parent];
+      parent = (Object.getOwnPropertyDescriptor(fs ?? {}, parent.parent)?.value);
     }
     return false;
   }
@@ -172,10 +172,10 @@
   function explorerFolderAncestorIdsForFs(fs = {}, folderId, options = {}) {
     const isDesktopRoot = typeof options.isDesktopRoot === "function" ? options.isDesktopRoot : () => false;
     const ids = [];
-    let current = fs?.[folderId];
+    let current = (Object.getOwnPropertyDescriptor(fs ?? {}, folderId)?.value);
     while (current && current.parent && !isDesktopRoot(current.parent)) {
       ids.push(current.parent);
-      current = fs?.[current.parent];
+      current = (Object.getOwnPropertyDescriptor(fs ?? {}, current.parent)?.value);
     }
     return ids;
   }
@@ -342,7 +342,7 @@
       ? descendantsForId(folderId)
       : Object.values(fs || {}).filter(item => item && item.parent === folderId).map(item => item.id);
     return ids
-      .map(id => fs[id])
+      .map(id => (Object.getOwnPropertyDescriptor(fs ?? {}, id)?.value))
       .filter(explorerItemIsVisibleInGrid)
       .filter(item => !q || searchMatch(
         q,
@@ -388,18 +388,18 @@
   function canMoveExplorerItemIntoFolder(fs = {}, itemId, folderId, options = {}) {
     const isDesktopRoot = typeof options.isDesktopRoot === "function" ? options.isDesktopRoot : () => false;
     if (itemId === folderId) return false;
-    let current = fs?.[folderId];
+    let current = (Object.getOwnPropertyDescriptor(fs ?? {}, folderId)?.value);
     while (current && current.parent && !isDesktopRoot(current.parent)) {
       if (current.parent === itemId) return false;
-      current = fs?.[current.parent];
+      current = (Object.getOwnPropertyDescriptor(fs ?? {}, current.parent)?.value);
     }
     return true;
   }
 
   function explorerSingleMovePlanForFs(fs = {}, itemId, folderId, options = {}) {
-    const item = fs?.[itemId];
+    const item = (Object.getOwnPropertyDescriptor(fs ?? {}, itemId)?.value);
     if (!item) return { valid: false, reason: "missing-item" };
-    const folder = fs?.[folderId];
+    const folder = (Object.getOwnPropertyDescriptor(fs ?? {}, folderId)?.value);
     if (!folder || folder.type !== "folder") return { valid: false, reason: "invalid-folder" };
     if (!canMoveExplorerItemIntoFolder(fs, itemId, folderId, options)) {
       return { valid: false, reason: "forbidden-target" };
@@ -409,8 +409,8 @@
 
   function applyExplorerSingleMovePlan(fs = {}, movePlan = {}, options = {}) {
     if (!movePlan?.valid) return { applied: false, reason: movePlan?.reason || "invalid-plan" };
-    const item = fs?.[movePlan.itemId];
-    const folder = fs?.[movePlan.folderId];
+    const item = (Object.getOwnPropertyDescriptor(fs ?? {}, movePlan.itemId)?.value);
+    const folder = (Object.getOwnPropertyDescriptor(fs ?? {}, movePlan.folderId)?.value);
     if (!item) return { applied: false, reason: "missing-item" };
     if (!folder || folder.type !== "folder") return { applied: false, reason: "invalid-folder" };
 
@@ -436,10 +436,10 @@
       descendantsForId = () => [],
       canMoveInto = () => false
     } = options;
-    const uniqueIds = [...new Set(ids)].filter(id => fs?.[id]);
+    const uniqueIds = [...new Set(ids)].filter(id => (Object.getOwnPropertyDescriptor(fs ?? {}, id)?.value));
     const cleanIds = removeNestedExplorerIds(uniqueIds, descendantsForId)
-      .filter(id => fs[id].parent !== folderId && canMoveInto(id, folderId));
-    const folder = fs?.[folderId];
+      .filter(id => (Object.getOwnPropertyDescriptor(fs ?? {}, id)?.value).parent !== folderId && canMoveInto(id, folderId));
+    const folder = (Object.getOwnPropertyDescriptor(fs ?? {}, folderId)?.value);
     if (!cleanIds.length || !folder || folder.type !== "folder") return [];
     return cleanIds.map((id, index) => ({
       id,
@@ -449,7 +449,7 @@
   }
 
   function applyExplorerBulkMovePlan(fs = {}, movePlan = [], folderId = "", options = {}) {
-    const folder = fs?.[folderId];
+    const folder = (Object.getOwnPropertyDescriptor(fs ?? {}, folderId)?.value);
     if (!Array.isArray(movePlan) || !movePlan.length || !folder || folder.type !== "folder") return [];
     const findFreeFolderPosition = typeof options.findFreeFolderPosition === "function"
       ? options.findFreeFolderPosition
@@ -458,7 +458,7 @@
     const moved = [];
 
     movePlan.forEach(({ id, preferredX, preferredY }) => {
-      const item = fs[id];
+      const item = (Object.getOwnPropertyDescriptor(fs ?? {}, id)?.value);
       if (!item) return;
       const position = findFreeFolderPosition(folderId, preferredX, preferredY, item.id);
       item.parent = folderId;
@@ -799,7 +799,7 @@
       ensureDesktops();
       const desk = state.desktops.find(desktop => desktop.id === desktopId) || currentDesktopRecord();
       desk.data = desk.data || workspaceDefaults();
-      if (!desk.data.explorerRootId || !state.fs[desk.data.explorerRootId]) {
+      if (!desk.data.explorerRootId || !(Object.getOwnPropertyDescriptor(state.fs ?? {}, desk.data.explorerRootId)?.value)) {
         desk.data.explorerRootId = ensureWorkspaceExplorerRoot(desktopId);
       }
       return desk.data.explorerRootId;
@@ -863,7 +863,7 @@
     }
 
     function togglePinnedItem(itemId) {
-      const item = getState().fs[itemId];
+      const item = (Object.getOwnPropertyDescriptor(getState().fs ?? {}, itemId)?.value);
       if (!item) return;
       item.pinnedInExplorer = !item.pinnedInExplorer;
       item.updatedAt = Date.now();
@@ -911,7 +911,7 @@
       if (isExplorerRoot(folderId)) return folderId === rootId ? folderId : rootId;
       if (isDesktopRoot(folderId)) return folderId === desktopRoot ? folderId : desktopRoot;
 
-      const item = getState().fs?.[folderId];
+      const item = (Object.getOwnPropertyDescriptor(getState().fs ?? {}, folderId)?.value);
       if (!item || item.deletedAt || item.type !== "folder") return null;
 
       const context = folderRootContext(folderId);
@@ -923,7 +923,7 @@
     function explorerTabStateOptions(rootId = getExplorerRoot()) {
       return {
         normalizeFolderId: (folderId, candidateRootId = rootId) => normalizeExplorerFolderId(folderId, candidateRootId),
-        isUsableFolderId: folderId => isExplorerRoot(folderId) || isDesktopRoot(folderId) || getState().fs[folderId]?.type === "folder",
+        isUsableFolderId: folderId => isExplorerRoot(folderId) || isDesktopRoot(folderId) || (Object.getOwnPropertyDescriptor(getState().fs ?? {}, folderId)?.value)?.type === "folder",
         serializableParams,
         now: Date.now
       };
@@ -991,7 +991,7 @@
     function explorerFolderTitle(folderId) {
       if (tabUtils.isExplorerBlankTab(folderId)) return "Пустая вкладка";
       if (isDesktopRoot(folderId) || isExplorerRoot(folderId)) return "Корень";
-      return getState().fs[folderId]?.name || "Папка";
+      return (Object.getOwnPropertyDescriptor(getState().fs ?? {}, folderId)?.value)?.name || "Папка";
     }
 
     function explorerBaseRootForFolder(folderId, rootId = getExplorerRoot()) {

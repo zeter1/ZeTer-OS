@@ -540,7 +540,7 @@
     refreshNotesWindows,
     refreshOpenEditors,
     openStickyWindows: async (noteId, desktopId) => {
-      await openStickerWindows({ desktopId, note: state.fs[noteId] });
+      await openStickerWindows({ desktopId, note: (Object.getOwnPropertyDescriptor(state.fs ?? {}, noteId)?.value) });
       await createStickersController().setDesktop(desktopId, noteId, false);
     },
     closeDesktopSticky: async (noteId, desktopId) => {
@@ -731,8 +731,8 @@
     defaultState,
     osVersion: OS_VERSION,
     replaceStateFromRestore: restoredState => {
-      Object.keys(state).forEach(key => delete state[key]);
-      Object.assign(state, migrate(cloneForBackup(restoredState)));
+      const candidate = migrate(cloneForBackup(restoredState));
+      replaceStateContents(state, candidate);
     },
     reload: () => location.reload(),
     trashRoot: LEGACY_DELETED_ROOT,
@@ -801,14 +801,14 @@
       search: renderSearchApp
     },
     titleResolvers: {
-      folder: params => state.fs?.[params?.folderId]?.name || (isDesktopRoot(params?.folderId) ? "Рабочий стол" : "Папка"),
-      table: params => state.fs?.[params?.itemId]?.name || "Таблица",
+      folder: params => (Object.getOwnPropertyDescriptor(state.fs ?? {}, params?.folderId)?.value)?.name || (isDesktopRoot(params?.folderId) ? "Рабочий стол" : "Папка"),
+      table: params => (Object.getOwnPropertyDescriptor(state.fs ?? {}, params?.itemId)?.value)?.name || "Таблица",
       taskWindow: params => taskWindowTitleFromParams(params),
       taskEditor: params => params?.mode === "create" ? "Добавление задачи" : "Редактирование задачи",
       calendarEventEditor: params => params?.mode === "edit" ? "Редактирование события" : "Добавление события",
       automationEditor: params => params?.mode === "edit" ? "Редактирование автоматизации" : "Новая автоматизация",
       shortcutEditor: () => "Создание ярлыка",
-      itemSettings: params => itemSettingsTitle(state.fs?.[params?.itemId])
+      itemSettings: params => itemSettingsTitle((Object.getOwnPropertyDescriptor(state.fs ?? {}, params?.itemId)?.value))
     }
   });
 
@@ -877,6 +877,7 @@
   const stateMaintenanceUtils = window.ZETER_STATE_MAINTENANCE_UTILS;
   if (!stateMaintenanceUtils) throw new Error("ZeTer OS state maintenance utils are not loaded.");
   const {
+    replaceStateContents,
     ensureSystemAppShortcut: ensureSystemAppShortcutForState,
     removeExplorerAppShortcutsFromState: removeExplorerAppShortcutsFromTarget,
     removeWorkspaceDocumentsFoldersFromState: removeWorkspaceDocumentsFoldersFromTarget,
@@ -959,8 +960,8 @@
   } = notificationUiUtils;
 
   function taskWindowTitleFromParams(params = {}) {
-    const taskListName = params?.itemId ? state.fs?.[params.itemId]?.name : "";
-    const shortcutName = params?.shortcutItemId ? state.fs?.[params.shortcutItemId]?.name : "";
+    const taskListName = params?.itemId ? (Object.getOwnPropertyDescriptor(state.fs ?? {}, params.itemId)?.value)?.name : "";
+    const shortcutName = params?.shortcutItemId ? (Object.getOwnPropertyDescriptor(state.fs ?? {}, params.shortcutItemId)?.value)?.name : "";
     return taskWindowTitleFromName(taskListName || shortcutName);
   }
 
@@ -1036,7 +1037,7 @@
     getWindowTemplate: () => $("#window-template"),
     createId: uid,
     isExplorerBlankTab,
-    getItem: itemId => state.fs[itemId],
+    getItem: itemId => (Object.getOwnPropertyDescriptor(state.fs ?? {}, itemId)?.value),
     isDesktopRoot,
     itemInWorkspace,
     prepareExplorerOpenParams: (...args) => prepareExplorerOpenParams(...args),
@@ -1234,7 +1235,7 @@
     cleanRichHtml,
     getWindows: () => ui.windows,
     getStickyCards: () => $$(".desktop-sticky"),
-    getItem: itemId => state.fs[itemId],
+    getItem: itemId => (Object.getOwnPropertyDescriptor(state.fs ?? {}, itemId)?.value),
     query: $,
     saveState,
     trashRoot: LEGACY_DELETED_ROOT
@@ -1278,8 +1279,7 @@
     getState: () => state,
     cloneState: cloneForBackup,
     replaceState: restoredState => {
-      Object.keys(state).forEach(key => delete state[key]);
-      Object.assign(state, restoredState);
+      replaceStateContents(state, restoredState);
     },
     isDesktopRoot,
     getDesktopRoot,
@@ -1331,7 +1331,7 @@
       let item = Object.values(state.fs).find(entry => !entry.deletedAt && entry.type === "managedFile" && entry.managedFile?.managedPath === file.managedPath);
       if (!item) {
         const id = await createItem("managedFile", file.name, getDesktopRoot(), 80, 80, { extension: file.extension, managedFile: { ...file } });
-        item = state.fs[id];
+        item = (Object.getOwnPropertyDescriptor(state.fs ?? {}, id)?.value);
       }
       if (!item) throw new Error("Не удалось открыть копию документа в data.");
       openApp("editor", { itemId: item.id });
@@ -1359,6 +1359,7 @@
     getIcons: () => $$(".desktop-icon"),
     clampPosition: clampDesktopPosition,
     itemIcon,
+    localizeItemName: (item, name) => item.type === "app" && window.ZETER_APP_CATALOG.APP_CATALOG_DEFINITIONS[item.appId]?.name === name ? (window.ZETER_LOCALIZATION?.t(name) ?? name) : name,
     onOpen: openItem,
     onShowMenu: showItemMenu,
     onEnableDrag: enableDesktopItemPointerDrag,
@@ -1725,14 +1726,14 @@
 
   function getStartRecentItems() {
     return systemSettings().startMenu.recentItems.flatMap(entry => {
-      const item = state.fs[entry.id];
+      const item = (Object.getOwnPropertyDescriptor(state.fs ?? {}, entry.id)?.value);
       const desktop = startItemDesktop(item);
       return desktop ? [{ id: item.id, name: item.name, icon: itemIcon(item), desktopName: desktopName(desktop.id) }] : [];
     }).slice(0, 4);
   }
 
   function recordStartRecentItem(id) {
-    const item = state.fs[id];
+    const item = (Object.getOwnPropertyDescriptor(state.fs ?? {}, id)?.value);
     if (!item || !["text", "note", "markdown", "table", "tasklist", "managedFile", "image", "paint"].includes(item.type)
       || !startItemDesktop(item) || !systemSettings().startMenu.showRecent) return;
     const openedAt = Date.now();
@@ -1743,15 +1744,15 @@
 
   function openItem(id) {
     const result = openDesktopItem(id);
-    if (state.fs[id]?.type === "managedFile") {
+    if ((Object.getOwnPropertyDescriptor(state.fs ?? {}, id)?.value)?.type === "managedFile") {
       void Promise.resolve(result).then(value => { if (value === true) recordStartRecentItem(id); })
-        .catch(error => toast("Не удалось открыть файл", error?.message || state.fs[id]?.name || "Файл недоступен."));
+        .catch(error => toast("Не удалось открыть файл", error?.message || (Object.getOwnPropertyDescriptor(state.fs ?? {}, id)?.value)?.name || "Файл недоступен."));
     }
     return result;
   }
 
   async function openStartItem(id) {
-    const desktop = startItemDesktop(state.fs[id]);
+    const desktop = startItemDesktop((Object.getOwnPropertyDescriptor(state.fs ?? {}, id)?.value));
     if (!desktop) return;
     closeFloating();
     if (desktop.id !== getDesktopRoot() && !await switchVirtualDesktop(desktop.id)) return;
@@ -1993,7 +1994,7 @@
   }
 
   async function copyItemLocation(itemId) {
-    const item = state.fs?.[itemId];
+    const item = (Object.getOwnPropertyDescriptor(state.fs ?? {}, itemId)?.value);
     const target = shortcutTargetForItem(itemId);
     if (!item || !target) return false;
     const copied = await copyTextToClipboard(target);
@@ -2003,7 +2004,7 @@
   }
 
   function openShortcutEditor(parentId = getDesktopRoot(), options = {}) {
-    const parent = isDesktopRoot(parentId) || state.fs?.[parentId]?.type === "folder" ? parentId : getDesktopRoot();
+    const parent = isDesktopRoot(parentId) || (Object.getOwnPropertyDescriptor(state.fs ?? {}, parentId)?.value)?.type === "folder" ? parentId : getDesktopRoot();
     return openApp("shortcutedit", {
       parentId: parent,
       x: Number.isFinite(Number(options.x)) ? Number(options.x) : 80,
@@ -2014,7 +2015,7 @@
   }
 
   function openItemSettings(itemId) {
-    const item = state.fs?.[itemId];
+    const item = (Object.getOwnPropertyDescriptor(state.fs ?? {}, itemId)?.value);
     if (!item || !["folder", "shortcut"].includes(item.type)) {
       toast("Настройки недоступны", "Выбранный элемент не является папкой или пользовательским ярлыком.");
       return null;
@@ -2103,7 +2104,7 @@
       toast("Циклический ярлык", "Ярлыки ссылаются друг на друга и не могут быть открыты.");
       return false;
     }
-    const item = state.fs?.[normalized.itemId];
+    const item = (Object.getOwnPropertyDescriptor(state.fs ?? {}, normalized.itemId)?.value);
     if (!item || item.deletedAt) {
       toast("Элемент не найден", "Цель ярлыка была удалена или больше недоступна.");
       return false;
@@ -2196,7 +2197,7 @@
 
   function createItem(type, name, parent = getDesktopRoot(), x = 40, y = 40, extra = {}) {
     const id = fsItemController.createItem(type, name, parent, x, y, extra);
-    if (id && type === "note") enqueueExternalAutomationEvent("note_created", state.fs?.[id]);
+    if (id && type === "note") enqueueExternalAutomationEvent("note_created", (Object.getOwnPropertyDescriptor(state.fs ?? {}, id)?.value));
     return id;
   }
   function createFolderInFolder(parent = getDesktopRoot(), options = {}) { return fsItemController.createFolder(parent, options); }
@@ -2262,7 +2263,7 @@
     createWorkspaceSystemFolders(rootId);
     const model = prepareExplorerAppModel({
       params, rootId,
-      getItem: id => state.fs[id],
+      getItem: id => (Object.getOwnPropertyDescriptor(state.fs ?? {}, id)?.value),
       isDesktopRoot, folderRootContext, isExplorerRoot, isInExplorerSpace,
       explorerFolderIdForTab, explorerBaseRootForFolder,
       normalizeExplorerTabs, persistExplorerTabsForAnchor,
@@ -2281,7 +2282,7 @@
       saveView: (folderId, patch) => persistSearchAwareTransaction(async write => {
         syncLegacyWorkspaceAliases(state);
         const snapshot = cloneForBackup(state);
-        const folder = snapshot.fs[folderId];
+        const folder = (Object.getOwnPropertyDescriptor(snapshot.fs ?? {}, folderId)?.value);
         const settings = snapshot.desktops.find(desk => desk.id === viewDesktopId)?.data?.settings;
         const previous = folder?.explorerView || (folder?.type === "folder" ? { ...settings?.explorerView, columnWidths: {} } : settings?.explorerView) || {};
         const view = explorerUiUtils.normalizeExplorerView({ ...previous, ...patch, columnWidths: { ...previous.columnWidths, ...patch.columnWidths } });
@@ -2290,7 +2291,7 @@
         else throw new Error("Папка больше недоступна.");
         const result = await write(snapshot);
         if (!result?.saved) throw new Error("Не удалось сохранить вид папки.");
-        if (state.fs[folderId]?.type === "folder") state.fs[folderId].explorerView = view;
+        if ((Object.getOwnPropertyDescriptor(state.fs ?? {}, folderId)?.value)?.type === "folder") (Object.getOwnPropertyDescriptor(state.fs ?? {}, folderId)?.value).explorerView = view;
         else if (isDesktopRoot(folderId)) {
           const desktop = state.desktops.find(desk => desk.id === viewDesktopId);
           if (desktop?.data?.settings) desktop.data.settings.explorerView = view;
@@ -2358,7 +2359,7 @@
       const event = deskEvents().find(item => item.id === endpoint.id);
       return event ? { label: event.title || "Событие", typeLabel: "Событие" } : null;
     }
-    const item = state.fs?.[endpoint.id];
+    const item = (Object.getOwnPropertyDescriptor(state.fs ?? {}, endpoint.id)?.value);
     if (!item || !OBJECT_LINKABLE_FS_TYPES.has(item.type) || !itemInWorkspace(item, getDesktopRoot())) return null;
     return { label: item.name || "Объект", typeLabel: OBJECT_LINK_FS_TYPE_LABELS[item.type] || "Файл" };
   }
@@ -2381,7 +2382,7 @@
 
   function openLinkedObject(endpoint = {}) {
     if (endpoint.kind === "fs") {
-      const item = state.fs?.[endpoint.id];
+      const item = (Object.getOwnPropertyDescriptor(state.fs ?? {}, endpoint.id)?.value);
       if (item && itemInWorkspace(item, getDesktopRoot())) {
         openItem(item.id);
         return true;
@@ -2453,7 +2454,7 @@
     const parentId = file?.parent || "";
     if (!parentId) return "";
     if (parentId === getDesktopRoot()) return desktopName(parentId);
-    return state.fs?.[parentId]?.name || "";
+    return (Object.getOwnPropertyDescriptor(state.fs ?? {}, parentId)?.value)?.name || "";
   }
 
   function returnToAutomations(winId, categoryId = "*") {
@@ -2526,7 +2527,7 @@
         if (kind === "event") return deskEvents().find(event => event.id === id)?.title || "";
         if (kind === "folder") return automationFolderOptions().find(folder => folder.id === id)?.label || "";
         if (id === getDesktopRoot()) return desktopName(id);
-        return state.fs?.[id]?.name || "";
+        return (Object.getOwnPropertyDescriptor(state.fs ?? {}, id)?.value)?.name || "";
       }
     });
   }
@@ -2559,7 +2560,7 @@
     const original = store.item || state.desktops.find(desk => desk.id === workspaceId)?.data;
     const getStore = () => {
       if (getDesktopRoot() !== workspaceId) return null;
-      const source = store.item ? state.fs[store.item.id] : state.desktops.find(desk => desk.id === workspaceId)?.data;
+      const source = store.item ? (Object.getOwnPropertyDescriptor(state.fs ?? {}, store.item.id)?.value) : state.desktops.find(desk => desk.id === workspaceId)?.data;
       if (source !== original || (store.item && (source.deletedAt || source.type !== "tasklist" || !itemInWorkspace(source, workspaceId)))) return null;
       return source;
     };
@@ -2575,7 +2576,7 @@
         if (!getStore()) throw new Error("Список задач недоступен. Откройте приложение заново.");
         syncLegacyWorkspaceAliases(state);
         const snapshot = JSON.parse(JSON.stringify(state));
-        const target = store.item ? snapshot.fs[store.item.id] : snapshot.desktops.find(desk => desk.id === workspaceId)?.data;
+        const target = store.item ? (Object.getOwnPropertyDescriptor(snapshot.fs ?? {}, store.item.id)?.value) : snapshot.desktops.find(desk => desk.id === workspaceId)?.data;
         if (!target) throw new Error("Список задач недоступен.");
         Object.assign(target, candidate);
         syncLegacyWorkspaceAliases(snapshot);
@@ -2590,7 +2591,7 @@
     const getStore = () => {
       if (!getWorkspace() || getDesktopRoot() !== workspaceId) return null;
       if (!store.item) return getWorkspace();
-      const item = state.fs[store.item.id];
+      const item = (Object.getOwnPropertyDescriptor(state.fs ?? {}, store.item.id)?.value);
       return item && item.type === "tasklist" && !item.deletedAt && itemInWorkspace(item, workspaceId) ? item : null;
     };
     const resolveAttachment = ref => {
@@ -2599,7 +2600,7 @@
         const event = getWorkspace()?.events?.find(item => item.id === ref.id);
         return event ? { label: event.title || "Событие", typeLabel: `${formatDate(event.date)}${event.time ? ` · ${event.time}` : ""}${event.repeat && event.repeat !== "none" ? " · повторяется" : ""}` } : null;
       }
-      const item = state.fs[ref.id];
+      const item = (Object.getOwnPropertyDescriptor(state.fs ?? {}, ref.id)?.value);
       if (!item || item.deletedAt || !itemInWorkspace(item, workspaceId) || ![...OBJECT_LINKABLE_FS_TYPES, "folder", "tasklist", "shortcut"].includes(item.type)) return null;
       return { label: item.name || "Материал", typeLabel: OBJECT_LINK_FS_TYPE_LABELS[item.type] || (item.type === "folder" ? "Папка" : item.type === "tasklist" ? "Список задач" : "Ярлык") };
     };
@@ -2610,7 +2611,7 @@
         if (!getStore()) throw new Error("Список задач недоступен.");
         syncLegacyWorkspaceAliases(state);
         const snapshot = JSON.parse(JSON.stringify(state));
-        const target = store.item ? snapshot.fs[store.item.id] : snapshot.desktops.find(desk => desk.id === workspaceId)?.data;
+        const target = store.item ? (Object.getOwnPropertyDescriptor(snapshot.fs ?? {}, store.item.id)?.value) : snapshot.desktops.find(desk => desk.id === workspaceId)?.data;
         if (!target) throw new Error("Список задач недоступен.");
         target.taskProjects = projects;
         syncLegacyWorkspaceAliases(snapshot);
@@ -2703,7 +2704,7 @@
     const importedMaterials = new WeakMap();
     const preferences = () => window.ZETER_WORKSPACE_UTILS.normalizeWorkspaceCalendarState(getWorkspace()?.calendarState);
     const resolveAttachment = ref => {
-      const item = ref?.kind === "fs" ? state.fs?.[ref.id] : null;
+      const item = ref?.kind === "fs" ? (Object.getOwnPropertyDescriptor(state.fs ?? {}, ref.id)?.value) : null;
       if (!item || item.deletedAt || !itemInWorkspace(item, workspaceId) || !OBJECT_LINKABLE_FS_TYPES.has(item.type)) return null;
       return { label: item.name || "Файл", title: item.name || "Файл", typeLabel: OBJECT_LINK_FS_TYPE_LABELS[item.type] || "Файл" };
     };
@@ -2740,7 +2741,7 @@
           try {
             if (!getWorkspace() || getDesktopRoot() !== workspaceId) throw new Error("Вернитесь на рабочий стол события перед загрузкой файла.");
             const cached = importedMaterials.get(file);
-            if (cached?.ref && state.fs[cached.ref.id]) { attachments.push(cached.ref); continue; }
+            if (cached?.ref && (Object.getOwnPropertyDescriptor(state.fs ?? {}, cached.ref.id)?.value)) { attachments.push(cached.ref); continue; }
             const managedFile = cached?.managedFile || await window.ZETER_MANAGED_FILE_UTILS.copyFileToManagedStorage(file, { nativeStorageCall });
             importedMaterials.set(file, { managedFile });
             const ref = await queueAutomationMutation(() => persistSearchAwareTransaction(async write => {
@@ -2748,7 +2749,7 @@
               syncLegacyWorkspaceAliases(state);
               const snapshot = JSON.parse(JSON.stringify(state));
               const result = window.ZETER_FS_ITEM_UTILS.createFsItemRecord(snapshot.fs, "managedFile", file.name, workspaceId, { uid, extra: { extension: managedFile.extension, managedFile }, x: 40, y: 40 });
-              if (state.fs[result.keyId]) throw new Error("Не удалось создать уникальный ID файла.");
+              if ((Object.getOwnPropertyDescriptor(state.fs ?? {}, result.keyId)?.value)) throw new Error("Не удалось создать уникальный ID файла.");
               snapshot.fs[result.keyId] = result.item;
               const saved = await write(snapshot);
               if (saved?.saved !== true) throw new Error("Хранилище не подтвердило добавление файла. Копия остаётся в папке данных; событие пока не сохранено.");
@@ -2786,14 +2787,14 @@
         await saveWorkspacePatch(workspace => {
           const categories = window.ZETER_DATA_NORMALIZERS.normalizeCalendarCategories(workspace.calendarCategories);
           const previous = categories.find(item => item.id === editingId);
-          if (editingId && (!previous || baseline && JSON.stringify(previous) !== baseline)) throw new Error("Категория изменена в другом окне. Откройте её заново; введённые данные остались в форме.");
+          if (editingId && (!previous || baseline && JSON.stringify(previous) !== baseline)) throw new Error(window.ZETER_LOCALIZATION?.t("calendar.category.conflict") ?? "Категория изменена в другом окне. Откройте её заново; введённые данные остались в форме.");
           const name = String(submitted.name || "").trim();
-          if (!name || name.length > 80) throw new Error("Название категории: от 1 до 80 символов.");
-          if (!/^#[0-9a-f]{6}$/i.test(submitted.color || "")) throw new Error("Выберите цвет категории.");
-          if (categories.some(item => item.id !== editingId && item.name.toLocaleLowerCase("ru") === name.toLocaleLowerCase("ru"))) throw new Error("Категория с таким названием уже есть.");
-          if (!editingId && categories.length >= 100) throw new Error("Можно создать до 100 собственных категорий.");
-          if (submitted.description !== undefined && (typeof submitted.description !== "string" || submitted.description.length > 1000)) throw new Error("Описание категории: не больше 1000 символов.");
-          if (submitted.icon !== undefined && !window.ZETER_DATA_NORMALIZERS.CALENDAR_CATEGORY_ICONS.includes(submitted.icon)) throw new Error("Выберите значок категории из списка.");
+          if (!name || name.length > 80) throw new Error(window.ZETER_LOCALIZATION?.t("calendar.category.name_range") ?? "Название категории: от 1 до 80 символов.");
+          if (!/^#[0-9a-f]{6}$/i.test(submitted.color || "")) throw new Error(window.ZETER_LOCALIZATION?.t("calendar.category.color_required") ?? "Выберите цвет категории.");
+          if (categories.some(item => item.id !== editingId && item.name.toLocaleLowerCase("ru") === name.toLocaleLowerCase("ru"))) throw new Error(window.ZETER_LOCALIZATION?.t("calendar.category.duplicate") ?? "Категория с таким названием уже есть.");
+          if (!editingId && categories.length >= 100) throw new Error(window.ZETER_LOCALIZATION?.t("calendar.category.limit") ?? "Можно создать до 100 собственных категорий.");
+          if (submitted.description !== undefined && (typeof submitted.description !== "string" || submitted.description.length > 1000)) throw new Error(window.ZETER_LOCALIZATION?.t("calendar.category.description_limit") ?? "Описание категории: не больше 1000 символов.");
+          if (submitted.icon !== undefined && !window.ZETER_DATA_NORMALIZERS.CALENDAR_CATEGORY_ICONS.includes(submitted.icon)) throw new Error(window.ZETER_LOCALIZATION?.t("calendar.category.icon_required") ?? "Выберите значок категории из списка.");
           category = { ...previous, id: previous?.id || uid("calcat"), name, color: submitted.color.toLowerCase(), ...(submitted.description === undefined ? {} : { description: submitted.description.trim() }), ...(submitted.icon === undefined ? {} : { icon: submitted.icon }) };
           return { calendarCategories: editingId ? categories.map(item => item.id === editingId ? category : item) : [...categories, category] };
         });
@@ -2805,12 +2806,12 @@
         await saveWorkspacePatch(workspace => {
           const categories = window.ZETER_DATA_NORMALIZERS.normalizeCalendarCategories(workspace.calendarCategories);
           const previous = categories.find(item => item.id === id);
-          if (!previous || !baseline || JSON.stringify(previous) !== baseline) throw new Error("Категория изменена или удалена в другом окне. Откройте её заново.");
+          if (!previous || !baseline || JSON.stringify(previous) !== baseline) throw new Error(window.ZETER_LOCALIZATION?.t("calendar.category.delete_conflict") ?? "Категория изменена или удалена в другом окне. Откройте её заново.");
           const events = workspace.events || [];
           const used = events.some(event => event.category === id);
           const replacementExists = ["work", "personal", "health", "important"].includes(replacementId) || categories.some(item => item.id === replacementId);
-          if (replacementId === id || replacementId && !replacementExists) throw new Error("Выберите существующую категорию для переноса событий.");
-          if (used && !replacementId) throw new Error("Выберите, в какую категорию перенести события. События не будут удалены.");
+          if (replacementId === id || replacementId && !replacementExists) throw new Error(window.ZETER_LOCALIZATION?.t("calendar.category.replacement_invalid") ?? "Выберите существующую категорию для переноса событий.");
+          if (used && !replacementId) throw new Error(window.ZETER_LOCALIZATION?.t("calendar.category.replacement_required") ?? "Выберите, в какую категорию перенести события. События не будут удалены.");
           const patch = { calendarCategories: categories.filter(item => item.id !== id) };
           if (used) {
             const updatedAt = new Date().toISOString();
@@ -3239,7 +3240,7 @@
   function renderShortcutEditorApp(params = {}, winId = "") {
     return createShortcutEditorApp(params, winId, {
       documentRef: document,
-      getItem: itemId => state.fs?.[itemId],
+      getItem: itemId => (Object.getOwnPropertyDescriptor(state.fs ?? {}, itemId)?.value),
       getDefaultParent: getDesktopRoot,
       createItem,
       createId: uid,
@@ -3251,10 +3252,10 @@
   function renderItemSettingsApp(params = {}, winId = "") {
     return createItemSettingsApp(params, winId, {
       documentRef: document,
-      getItem: itemId => state.fs?.[itemId],
+      getItem: itemId => (Object.getOwnPropertyDescriptor(state.fs ?? {}, itemId)?.value),
       persistAsset: persistItemCustomizationAsset,
       saveItem: candidate => persistSearchAwareTransaction(async write => {
-        const current = state.fs?.[candidate.id];
+        const current = (Object.getOwnPropertyDescriptor(state.fs ?? {}, candidate.id)?.value);
         if (!current || current.type !== candidate.type) throw new Error("Элемент был удалён. Закрой окно и повтори действие.");
         const changes = { appearance: candidate.appearance, updatedAt: candidate.updatedAt };
         if (candidate.type === "shortcut") {
@@ -3263,11 +3264,11 @@
         const baseline = Object.fromEntries(Object.keys(changes).map(key => [key, JSON.stringify(current[key])]));
         syncLegacyWorkspaceAliases(state);
         const snapshot = cloneForBackup(state);
-        Object.assign(snapshot.fs[candidate.id], changes);
+        Object.assign((Object.getOwnPropertyDescriptor(snapshot.fs ?? {}, candidate.id)?.value), changes);
         const result = await write(snapshot);
         if (!result?.saved) throw new Error("Хранилище ещё не готово к записи.");
         // Preserve mutations made while writing; their queued save follows the barrier.
-        if (state.fs?.[candidate.id] === current) {
+        if ((Object.getOwnPropertyDescriptor(state.fs ?? {}, candidate.id)?.value) === current) {
           for (const [key, value] of Object.entries(changes)) {
             if (JSON.stringify(current[key]) === baseline[key]) current[key] = value;
           }
@@ -3290,7 +3291,7 @@
   function renderPhotosApp(params = {}){
     return galleryAppElement({
       fs: state.fs,
-      item: params.itemId ? state.fs[params.itemId] : null,
+      item: params.itemId ? (Object.getOwnPropertyDescriptor(state.fs ?? {}, params.itemId)?.value) : null,
       isValidImage: image => isDataImage(image?.dataURL),
       itemDescription,
       downloadDataUrl,
@@ -3368,6 +3369,7 @@
           applySettings();
           if (desktopId === getDesktopRoot()) renderDesktop();
           renderStart();
+          if (Object.prototype.hasOwnProperty.call(patch, "system.language.locale")) renderTaskbarPinnedApps();
           if (Object.prototype.hasOwnProperty.call(patch, "system.calendar.weekStart")) refreshOpenCalendars();
           writeSmallSettingsToLocalStorage(); scheduleExternalBackup();
           return result;
@@ -3507,7 +3509,7 @@
     getCurrentDesktopId: getDesktopRoot,
     desktopExists: desktopId => state.desktops.some(desk => desk.id === desktopId),
     switchDesktop: switchVirtualDesktop,
-    getTaskListItem: itemId => state.fs?.[itemId],
+    getTaskListItem: itemId => (Object.getOwnPropertyDescriptor(state.fs ?? {}, itemId)?.value),
     getWorkspace: currentWorkspace,
     getWindows: () => ui.windows,
     setTaskFilter: filter => { ui.taskFilter = filter; },
@@ -3531,7 +3533,7 @@
     desktopExists: desktopId => state.desktops.some(desk => desk.id === desktopId),
     switchDesktop: switchVirtualDesktop,
     schedule: callback => setTimeout(callback, 0),
-    getItem: itemId => state.fs[itemId],
+    getItem: itemId => (Object.getOwnPropertyDescriptor(state.fs ?? {}, itemId)?.value),
     openItem,
     setSearchFilters: searchController.setFilters,
     openGlobalSearch,
@@ -3563,14 +3565,14 @@
     if (!desktop) throw new Error("Рабочий стол больше недоступен.");
     const workspace = workspaceDataForDesktopId(desktopId);
     const liveItem = id => {
-      const item = state.fs[id];
+      const item = (Object.getOwnPropertyDescriptor(state.fs ?? {}, id)?.value);
       if (!item || item.deletedAt || item.hiddenInExplorer || item.hiddenFromDesktop) return null;
       const seen = new Set(); let cursor = item;
       while (cursor && !seen.has(cursor.id)) {
         if (cursor.deletedAt || cursor.parent === LEGACY_DELETED_ROOT) return null;
         seen.add(cursor.id);
         if (isDesktopRoot(cursor.parent)) return cursor.parent === desktopId ? item : null;
-        cursor = state.fs[cursor.parent];
+        cursor = (Object.getOwnPropertyDescriptor(state.fs ?? {}, cursor.parent)?.value);
       }
       return null;
     };
@@ -3632,7 +3634,7 @@
           const current = searchTargetRecord(result);
           syncLegacyWorkspaceAliases(state);
           const snapshot = cloneForBackup(state);
-          const store = result.itemId ? snapshot.fs[result.itemId] : snapshot.desktops.find(item => item.id === current.desktopId)?.data;
+          const store = result.itemId ? (Object.getOwnPropertyDescriptor(snapshot.fs ?? {}, result.itemId)?.value) : snapshot.desktops.find(item => item.id === current.desktopId)?.data;
           if (!store) throw new Error("Список задач недоступен.");
           store.tasks = candidate.tasks;
           syncLegacyWorkspaceAliases(snapshot);
@@ -3714,8 +3716,7 @@
 
   function automationStateForCurrentWorkspace() {
     const root = getDesktopRoot();
-    const fs = {};
-    workspaceItems(root).forEach(item => { fs[item.id] = item; });
+    const fs = Object.fromEntries(workspaceItems(root).map(item => [item.id, item]));
     return { fs, desktops: [{ id: root }] };
   }
 
@@ -3742,8 +3743,7 @@
   }
 
   function restoreAutomationSnapshot(snapshot, automations, runtime) {
-    Object.keys(state).forEach(key => delete state[key]);
-    Object.assign(state, snapshot);
+    replaceStateContents(state, snapshot);
     const workspace = currentWorkspace();
     workspace.automations = normalizeAutomations(automations);
     workspace.automationRuntime = cloneForBackup(runtime);
@@ -3781,7 +3781,7 @@
     },
     createNote: ({ name, content, parentId }, meta = {}) => {
       const root = getDesktopRoot();
-      const folder = state.fs?.[parentId];
+      const folder = (Object.getOwnPropertyDescriptor(state.fs ?? {}, parentId)?.value);
       const parent = parentId === root || (folder?.type === "folder" && itemInWorkspace(folder, root)) ? parentId : root;
       const result = createFsItemRecord(state.fs, "note", name || "Новая заметка", parent, {
         x: 60,
@@ -3809,8 +3809,8 @@
     },
     moveFile: (fileId, targetFolderId, meta = {}) => {
       const root = getDesktopRoot();
-      const item = state.fs?.[fileId];
-      const target = state.fs?.[targetFolderId];
+      const item = (Object.getOwnPropertyDescriptor(state.fs ?? {}, fileId)?.value);
+      const target = (Object.getOwnPropertyDescriptor(state.fs ?? {}, targetFolderId)?.value);
       if (!item || !itemInWorkspace(item, root)) return false;
       if (targetFolderId !== root && (target?.type !== "folder" || !itemInWorkspace(target, root))) return false;
       if (!canMoveExplorerItemIntoFolder(state.fs, fileId, targetFolderId, { isDesktopRoot })) return false;
@@ -4044,8 +4044,7 @@
   }
 
   function restoreAutomationExactSnapshot(snapshot) {
-    Object.keys(state).forEach(key => delete state[key]);
-    Object.assign(state, snapshot);
+    replaceStateContents(state, snapshot);
     // The initiating UI must survive to show its rejected-save error and draft.
     refreshAutomationSurfaces({ automations: false });
   }
@@ -4056,7 +4055,7 @@
       try {
         const result = await operation();
         await Promise.resolve(saveState());
-        cleanupRemovedItemReferences(Object.keys(snapshot.fs || {}).filter(id => !state.fs[id]));
+        cleanupRemovedItemReferences(Object.keys(snapshot.fs || {}).filter(id => !(Object.getOwnPropertyDescriptor(state.fs ?? {}, id)?.value)));
         refreshAutomationSurfaces();
         return result;
       } catch (error) {
@@ -4223,7 +4222,7 @@
           toast("Автоматизация не сохранена", "Изменения запуска отменены. Проверь хранилище ZeTer OS.");
           return 0;
         }
-        cleanupRemovedItemReferences(Object.keys(stateBeforeExecution.fs || {}).filter(id => !state.fs[id]));
+        cleanupRemovedItemReferences(Object.keys(stateBeforeExecution.fs || {}).filter(id => !(Object.getOwnPropertyDescriptor(state.fs ?? {}, id)?.value)));
         refreshAutomationSurfaces();
         if (executionError) {
           console.error("[ZeTer OS automation]", executionError);
@@ -4358,7 +4357,9 @@
 
   function systemPulse() { return notificationCenterController.systemPulse(); }
 
+  let firstRunSystemLocale = null;
   const shellRuntimeController = createShellRuntimeController({
+    getFirstRunLanguage: () => firstRunSystemLocale,
     documentRef: document,
     windowRef: window,
     navigatorRef: navigator,
@@ -4407,7 +4408,7 @@
       initial: {
         desktopName: currentDesktopRecord().name || desktopName(getDesktopRoot()),
         wallpaper: deskSettings().wallpaper === "custom" ? "aurora" : (deskSettings().wallpaper || "aurora"),
-        systemSettings: normalizeSystemSettings(systemSettings()),
+        systemSettings: normalizeSystemSettings({ ...systemSettings(), language: { locale: window.ZETER_LOCALIZATION?.language() || systemSettings().language?.locale } }),
         desktopAppearance: window.ZETER_VISUAL_UTILS.normalizeDesktopAppearance(deskSettings().desktopAppearance),
         desktopId: getDesktopRoot(),
         desktops: startupDesktopOptions(),
@@ -4463,32 +4464,33 @@
         normalizeDesktopAppearance: window.ZETER_VISUAL_UTILS.normalizeDesktopAppearance,
         normalizeTaskbarPinnedApps
       });
+      snapshot.systemSettings = normalizeSystemSettings({ ...snapshot.systemSettings, language: { locale: window.ZETER_LOCALIZATION?.language() || snapshot.systemSettings?.language?.locale } });
       const desktop = snapshot.desktops.find(record => record.id === desktopId);
       syncLegacyWorkspaceAliases(snapshot);
       const result = await write(snapshot);
       if (!result?.saved) throw new Error("Хранилище не подтвердило запись. Повтори попытку.");
+      setSystemSettings(draft ? snapshot.systemSettings : { ...systemSettings(), language: snapshot.systemSettings.language });
       if (draft) {
         const current = state.desktops.find(record => record.id === desktopId);
         current.name = desktop.name;
         current.data.settings.wallpaper = draft.wallpaper;
         current.data.settings.desktopAppearance = desktop.data.settings.desktopAppearance;
         beforeAppIds.forEach(id => {
-          if (!snapshot.fs[id] && state.fs[id]?.type === "app" && state.fs[id].parent === desktopId) delete state.fs[id];
+          if (!(Object.getOwnPropertyDescriptor(snapshot.fs ?? {}, id)?.value) && (Object.getOwnPropertyDescriptor(state.fs ?? {}, id)?.value)?.type === "app" && (Object.getOwnPropertyDescriptor(state.fs ?? {}, id)?.value).parent === desktopId) delete state.fs[id];
         });
         Object.entries(snapshot.fs).forEach(([id,item]) => {
-          if (!beforeAppIds.has(id)) state.fs[id] = item;
-          else if (item.type === "app" && item.parent === desktopId && state.fs[id] && !item.hiddenFromDesktop) delete state.fs[id].hiddenFromDesktop;
+          if (!beforeAppIds.has(id)) Object.defineProperty(state.fs, id, { value: item, enumerable: true, writable: true, configurable: true });
+          else if (item.type === "app" && item.parent === desktopId && (Object.getOwnPropertyDescriptor(state.fs ?? {}, id)?.value) && !item.hiddenFromDesktop) delete state.fs[id].hiddenFromDesktop;
         });
         state.taskbarPinnedApps = snapshot.taskbarPinnedApps;
-        setSystemSettings(snapshot.systemSettings);
         syncLegacyWorkspaceAliases(state);
-        applySettings();
-        renderDesktop();
-        renderStart();
-        renderTaskbarPinnedApps();
-        writeSmallSettingsToLocalStorage();
       }
       state.firstRunCompleted = true;
+      applySettings();
+      renderDesktop();
+      renderStart();
+      renderTaskbarPinnedApps();
+      writeSmallSettingsToLocalStorage();
       scheduleExternalBackup();
       return result;
     });
@@ -4540,7 +4542,7 @@
           lastBackupChecksum: stateFile?.value || "",
           lastBackupChecksumAlgorithm: stateFile?.algorithm || ""
         });
-        recordSecurityEvent(meta, { type: "backup", tone: "ok", title: options.source === "pre-reset" ? "Создан страховочный ZIP перед сбросом" : options.source === "pre-cleanup" ? "Создан страховочный ZIP перед очисткой" : "Создан проверенный ZIP-бэкап", detail: `${name} · ${bytesToHuman(size)}` });
+        recordSecurityEvent(meta, { type: "backup", tone: "ok", title: options.source === "pre-reset" ? "Создан страховочный ZIP перед сбросом" : options.source === "pre-cleanup" ? "Создан страховочный ZIP перед очисткой" : "Создан проверенный ZIP-бэкап", detail: `${name} · ${bytesToHuman(size)}`, messageVersion: 1, messageParams: { source: options.source === "pre-reset" || options.source === "pre-cleanup" ? options.source : "manual", name, sizeBytes: size } });
       },
       persistBackup: () => saveState({ skipExternalBackup: true, silentStorageError: true }),
       formatBytes: bytesToHuman,
@@ -4549,28 +4551,32 @@
     });
   }
   async function importOS(event, { firstRun = false } = {}) {
+    const firstRunLocale = firstRun ? window.ZETER_LOCALIZATION?.language() : null;
     return runOsImportAction(event, {
       validateImportedState: validateImportedStateForImport,
       hydrateExternalAssets,
-      requestPassphrase: file => promptDialog(`Бэкап «${file?.name || ".zeterbak"}» зашифрован. Введи парольную фразу:`, "", { title: "Пароль от бэкапа", password: true }),
+      requestPassphrase: file => promptDialog(window.ZETER_LOCALIZATION?.t("security.import.passphrase", { name: file?.name || ".zeterbak" }) ?? `Бэкап «${file?.name || ".zeterbak"}» зашифрован. Введи парольную фразу:`, "", { title: window.ZETER_LOCALIZATION?.t("security.encrypt.passphrase") ?? "Парольная фраза", password: true }),
       decryptBackupBlob,
       preflightImport: (incoming, context) => securityRuntimeController.previewImport(incoming, context),
-      createSafetyPoint: () => securityRuntimeController.createRestorePoint(null, { name: "Перед импортом", reason: "pre-import", silent: true }),
+      createSafetyPoint: () => securityRuntimeController.createRestorePoint(null, { name: "Перед импортом", nameKind: "import", reason: "pre-import", silent: true }),
       requireSafetyPoint: true,
       captureCurrentState: () => cloneForBackup(state),
       replaceState: incoming => {
-        Object.keys(state).forEach(key => delete state[key]);
-        Object.assign(state, migrate(incoming));
-        if (firstRun) state.firstRunCompleted = true;
+        const migrated = migrate(incoming);
+        replaceStateContents(state, migrated);
+        if (firstRun) {
+          state.firstRunCompleted = true;
+          if (firstRunLocale) setSystemSettings({ ...systemSettings(), language: { locale: firstRunLocale } });
+        }
       },
       rollbackState: previous => {
-        Object.keys(state).forEach(key => delete state[key]);
-        Object.assign(state, migrate(previous));
+        const migrated = migrate(previous);
+        replaceStateContents(state, migrated);
       },
       saveState,
       verifyAppliedState: () => securityRuntimeController.verifyAppliedImport(),
-      onImported: ({ file, backupMetadata }) => securityRuntimeController.recordImportResult(true, { detail: `${file?.name || "бэкап"}${backupMetadata?.encrypted ? " · зашифрован" : ""}${backupMetadata?.verification?.verified ? " · контрольные суммы проверены" : " · legacy-формат"}` }),
-      onImportFailed: (error, result) => securityRuntimeController.recordImportResult(false, { rolledBack: result?.rolledBack, detail: error?.message || String(error) }),
+      onImported: ({ file, backupMetadata }) => securityRuntimeController.recordImportResult(true, { name: String(file?.name || ""), encrypted: Boolean(backupMetadata?.encrypted), verified: Boolean(backupMetadata?.verification?.verified), detail: `${file?.name || "бэкап"}${backupMetadata?.encrypted ? " · зашифрован" : ""}${backupMetadata?.verification?.verified ? " · контрольные суммы проверены" : " · legacy-формат"}` }),
+      onImportFailed: (error, result) => securityRuntimeController.recordImportResult(false, { rolledBack: result?.rolledBack, detail: error?.message || String(error), errorMessage: error?.zeterMessage }),
       notify: firstRun ? () => {} : toast,
       scheduleReload: () => setTimeout(() => location.reload(), 800),
       logError: error => console.error("[ZeTer OS import]", error)
@@ -4635,7 +4641,7 @@
       const forbiddenRects=desktopLayoutUtils.desktopForbiddenRects([$("#top-menu"),$("#taskbar")]).map(rect=>({...rect,x:rect.x+offset.x,y:rect.y+offset.y}));
       const viewportWidth=surface.clientWidth||window.innerWidth,viewportHeight=Math.max(window.innerHeight,surface.scrollHeight||0,...items.map(item=>(item.y||0)+216));
       desktopUiUtils.renderDesktopIcons({container:staging,items,appearance:workspace?.settings?.desktopAppearance,itemIcon,clampPosition:(x,y)=>desktopLayoutUtils.clampDesktopPosition(x,y,{viewportWidth,viewportHeight,forbiddenRects})});
-      desktopUiUtils.renderDesktopStickies({root:staging,stickies:workspace?.noteStickies,getNote:id=>candidate.fs[id],plainToRichHtml,cleanRichHtml});
+      desktopUiUtils.renderDesktopStickies({root:staging,stickies:workspace?.noteStickies,getNote:id=>(Object.getOwnPropertyDescriptor(candidate.fs ?? {}, id)?.value),plainToRichHtml,cleanRichHtml});
       return candidate;
     } finally {staging.remove();}
   }
@@ -4653,7 +4659,7 @@
     requestPassphrase:file=>promptDialog(`Пароль от «${file.name}» (не сохраняется):`, "", { title: "Пароль от бэкапа", password: true }),
     confirm: confirmDialog,notify:toast,
     publish:candidate=>{
-      Object.keys(state).forEach(key=>delete state[key]);Object.assign(state,candidate);
+      replaceStateContents(state, candidate);
       syncLegacyWorkspaceAliases(state);renderAllFileSurfaces();renderDesktop();renderStart();renderTaskbarPinnedApps();
       // Restored documents become visible immediately; existing editors retain their draft until closed.
     },
@@ -4716,6 +4722,13 @@
     if (bootInitialized) return;
     state = await storageStateRuntimeController.loadStateForBoot();
     bootInitialized = true;
+    if (!state.firstRunCompleted && shouldUseNativeStorage() && typeof window.pywebview?.api?.get_system_locale === "function") {
+      // Optional read-only native hint, bounded so that locale lookup never blocks startup.
+      try {
+        const info = await Promise.race([nativeStorageCall("get_system_locale"), new Promise(resolve => setTimeout(() => resolve(null), 800))]);
+        firstRunSystemLocale = typeof info?.locale === "string" ? info.locale : null;
+      } catch { /* navigator.languages remains the fallback */ }
+    }
     // Cloud ZIP backup never blocks startup or imports any remote state.
     init();
     if (!shouldUseNativeStorage()) {

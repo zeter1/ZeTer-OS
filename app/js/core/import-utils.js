@@ -35,20 +35,30 @@
     isEncryptedBackupFile
   } = protectionUtils;
 
+  function importText(key, fallback, params = {}) {
+    const localizer = window.ZETER_LOCALIZATION;
+    const values = Object.fromEntries(Object.entries(params).map(([name,value]) => [name, localizer && typeof value === "number" ? localizer.formatNumber(value) : value]));
+    return localizer?.t(key, values) ?? fallback.replace(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g, (token, name) => Object.hasOwn(values, name) ? String(values[name]) : token);
+  }
+
   function assertImportFileSize(file, maxBytes, label) {
     const size = Number(file?.size || 0);
-    if (size > maxBytes) throw new Error(`${label} слишком большой: ${bytesToHuman(size)}. Максимум: ${bytesToHuman(maxBytes)}.`);
+    if (size > maxBytes) throw protectionUtils.backupError("security.import.file_limit", "{label} слишком большой: {bytes}. Максимум: {maxBytes}.", { label, bytes: size, maxBytes });
   }
 
   function parseBackupJsonText(text = "", label = "JSON") {
     const size = byteSize(text);
-    if (size > BACKUP_IMPORT_MAX_STATE_BYTES) throw new Error(`${label} слишком большой для безопасного импорта: ${bytesToHuman(size)}.`);
-    return JSON.parse(text);
+    if (size > BACKUP_IMPORT_MAX_STATE_BYTES) throw protectionUtils.backupError("security.import.state_limit", "{label} слишком большой для безопасного импорта: {bytes}.", { label, bytes: size });
+    try { return JSON.parse(text); }
+    catch (error) {
+      if (!(error instanceof SyntaxError)) throw error;
+      throw protectionUtils.backupError("security.import.invalid_json", "{label}: повреждённый JSON.", { label });
+    }
   }
 
   function parseBackupJsonBytes(bytes, label = "JSON") {
     const size = Number(bytes?.byteLength || bytes?.length || 0);
-    if (size > BACKUP_IMPORT_MAX_STATE_BYTES) throw new Error(`${label} слишком большой для безопасного импорта: ${bytesToHuman(size)}.`);
+    if (size > BACKUP_IMPORT_MAX_STATE_BYTES) throw protectionUtils.backupError("security.import.state_limit", "{label} слишком большой для безопасного импорта: {bytes}.", { label, bytes: size });
     return parseBackupJsonText(new TextDecoder().decode(bytes), label);
   }
 
@@ -63,7 +73,7 @@
     if (isEncryptedBackupFile(file)) {
       const passphrase = await options.requestPassphrase?.(file);
       if (passphrase == null || passphrase === "") {
-        const error = new Error("Импорт зашифрованного бэкапа отменён.");
+        const error = protectionUtils.backupError("security.import.encrypted_cancelled", "Импорт зашифрованного бэкапа отменён.");
         error.cancelled = true;
         throw error;
       }
@@ -92,41 +102,41 @@
         if (data?.app === "ZeTer OS" || data?.state?.fs) return attachBackupMetadata(data, { encrypted: false, verification });
       } catch {}
     }
-    throw new Error("В этом ZIP не найден zeter-os-state.json. Загрузи архив, созданный кнопкой «Экспорт ZIP-бэкапа», или отдельный JSON-файл ZeTer OS.");
+    throw protectionUtils.backupError("security.import.zip_state_missing", "В этом ZIP не найден zeter-os-state.json. Загрузи архив, созданный кнопкой «Экспорт ZIP-бэкапа», или отдельный JSON-файл ZeTer OS.");
   }
 
   function validateImportArrayLimit(value, label, max) {
-    if (Array.isArray(value) && value.length > max) throw new Error(`${label}: слишком много записей (${value.length}). Максимум: ${max}.`);
+    if (Array.isArray(value) && value.length > max) throw protectionUtils.backupError("security.import.array_limit", "{label}: слишком много записей ({count}). Максимум: {max}.", { label, count: value.length, max });
   }
 
   function validateImportString(value, label, max = BACKUP_IMPORT_MAX_TEXT_CHARS) {
-    if (typeof value === "string" && value.length > max) throw new Error(`${label}: слишком длинный текст.`);
+    if (typeof value === "string" && value.length > max) throw protectionUtils.backupError("security.import.long_text", "{label}: слишком длинный текст.", { label });
   }
 
   function validateImportSafeId(value, label, options = {}) {
     const raw = String(value ?? "").trim();
     if (!raw) {
       if (options.optional) return;
-      throw new Error(`${label}: отсутствует безопасный ID.`);
+      throw protectionUtils.backupError("security.import.missing_id", "{label}: отсутствует безопасный ID.", { label });
     }
     if (!isSafeId(raw)) {
-      throw new Error(`${label}: ID содержит недопустимые символы. Разрешены только латиница, цифры, _ и -.`);
+      throw protectionUtils.backupError("security.import.invalid_id", "{label}: ID содержит недопустимые символы. Разрешены только латиница, цифры, _ и -.", { label });
     }
   }
 
   function validateImportEnum(value, allowed, label, options = {}) {
     const raw = String(value ?? "").trim();
     if (!raw && options.optional) return;
-    if (!allowed.has(raw)) throw new Error(`${label}: недопустимое значение.`);
+    if (!allowed.has(raw)) throw protectionUtils.backupError("security.import.invalid_enum", "{label}: недопустимое значение.", { label });
   }
 
   function validateImportDataImage(value, label, usage) {
     if (typeof value !== "string" || !value) return;
-    if (value.length > BACKUP_IMPORT_MAX_DATA_URL_CHARS) throw new Error(`${label}: изображение слишком большое.`);
-    if (!isDataImage(value)) throw new Error(`${label}: неподдерживаемый тип изображения.`);
+    if (value.length > BACKUP_IMPORT_MAX_DATA_URL_CHARS) throw protectionUtils.backupError("security.import.image_limit", "{label}: изображение слишком большое.", { label });
+    if (!isDataImage(value)) throw protectionUtils.backupError("security.import.image_type", "{label}: неподдерживаемый тип изображения.", { label });
     usage.totalDataUrlChars += value.length;
     if (usage.totalDataUrlChars > BACKUP_IMPORT_MAX_TOTAL_DATA_URL_CHARS) {
-      throw new Error("В бэкапе слишком много встроенных изображений для безопасного импорта.");
+      throw protectionUtils.backupError("security.import.total_image_limit", "В бэкапе слишком много встроенных изображений для безопасного импорта.");
     }
   }
 
@@ -151,7 +161,7 @@
       : async () => null;
     const readBlobByPath = typeof options.readBlobByPath === "function"
       ? options.readBlobByPath
-      : async () => { throw new Error("Не удалось прочитать внешний файл."); };
+      : async () => { throw protectionUtils.backupError("security.import.external_read", "Не удалось прочитать внешний файл."); };
     const createRichContentAdapter = typeof options.createRichContentAdapter === "function"
       ? options.createRichContentAdapter
       : () => ({ images: [], serialize: () => "" });
@@ -172,7 +182,7 @@
         } catch {}
       }
       if (!supportsExternalFolderSave()) return null;
-      notify("Нужна папка с картинками", "Выбери папку старого бэкапа, внутри которой лежат zeter-os-state.json и zeter-os-assets.");
+      notify(importText("security.import.folder_title", "Нужна папка с картинками"), importText("security.import.folder_detail", "Выбери папку старого бэкапа, внутри которой лежат zeter-os-state.json и zeter-os-assets."));
       try {
         const picked = await pickDirectory();
         const ok = await verifyPermission(picked, false);
@@ -188,7 +198,7 @@
     async function hydrateExternalAssets(incoming) {
       for (const archive of incoming.archivedDesktops || []) {
         const archiveReport = await hydrateExternalAssets({ fs: archive.fs, desktops: [archive.desktop], settings: archive.desktop?.data?.settings || {} });
-        if (archiveReport?.missing) throw new Error(`Не найдены ${archiveReport.missing} изображений архивного рабочего стола. Импорт отменён, чтобы сохранить полный архив.`);
+        if (archiveReport?.missing) throw protectionUtils.backupError("security.import.archive_images", "Не найдены {count} изображений архивного рабочего стола. Импорт отменён, чтобы сохранить полный архив.", { count: archiveReport.missing });
       }
       const rootHandle = await getImportAssetDirectoryHandle(incoming);
       let total = 0;
@@ -196,7 +206,7 @@
       let missing = 0;
       const fs = incoming?.fs || {};
       if (!rootHandle && hasExternalAssets(incoming)) {
-        throw new Error("Для этого бэкапа нужна папка zeter-os-assets с картинками.");
+        throw protectionUtils.backupError("security.import.asset_folder_required", "Для этого бэкапа нужна папка zeter-os-assets с картинками.");
       }
 
       for (const holder of collectVisualSettingsHolders(incoming)) {
@@ -320,23 +330,23 @@
       if (preflight === false || preflight?.approved === false) return { ok: false, cancelled: true, preflight };
       const assetReport = await hydrateExternalAssets(incoming);
       if (assetReport?.missing) {
-        throw new Error(`Не найдены картинки из бэкапа: ${assetReport.missing}. Проверь, что рядом с JSON есть папка zeter-os-assets с изображениями, обоями и иконками, и выбери папку старого бэкапа целиком.`);
+        throw protectionUtils.backupError("security.import.missing_images", "Не найдены картинки из бэкапа: {count}. Проверь, что рядом с JSON есть папка zeter-os-assets с изображениями, обоями и иконками, и выбери папку старого бэкапа целиком.", { count: assetReport.missing });
       }
       previousState = captureCurrentState();
       const safetyPoint = await createSafetyPoint({ file, incoming, backupMetadata, preflight });
       if (requireSafetyPoint && !safetyPoint) {
-        throw new Error("Импорт остановлен: не удалось создать аварийную точку текущего состояния.");
+        throw protectionUtils.backupError("security.import.safety_failed", "Импорт остановлен: не удалось создать аварийную точку текущего состояния.");
       }
-      replaceState(incoming);
       replaced = true;
+      replaceState(incoming);
       await saveState();
       const appliedOk = await verifyAppliedState(incoming);
-      if (appliedOk === false) throw new Error("Новое состояние записано, но не прошло контрольное чтение.");
+      if (appliedOk === false) throw protectionUtils.backupError("security.import.readback_failed", "Новое состояние записано, но не прошло контрольное чтение.");
       const imageText = assetReport?.total
-        ? ` Картинки восстановлены: ${assetReport.restored}/${assetReport.total}.`
+        ? " " + importText("security.import.image_count", "Картинки восстановлены: {restored}/{total}.", { restored: assetReport.restored, total: assetReport.total })
         : "";
       await onImported({ file, incoming, backupMetadata, preflight, assetReport, safetyPoint });
-      notify("Импорт проверен и выполнен", `Состояние ZeTer OS восстановлено.${imageText} Перед заменой создана аварийная точка.`);
+      notify(importText("security.import.success", "Импорт проверен и выполнен"), importText("security.import.success_detail", "Состояние ZeTer OS восстановлено.{images} Перед заменой создана аварийная точка.", { images: imageText }));
       scheduleReload();
       return { ok: true, assetReport, preflight, backupMetadata, safetyPoint };
     } catch (error) {
@@ -354,10 +364,10 @@
       await onImportFailed(error, { rolledBack });
       if (error?.cancelled) return { ok: false, cancelled: true, error };
       notify(
-        rolledBack ? "Импорт отменён, старые данные возвращены" : "Ошибка импорта",
+        rolledBack ? importText("security.import.rollback", "Импорт отменён, старые данные возвращены") : importText("security.import.failed", "Ошибка импорта"),
         error?.message && error.message !== "bad"
           ? error.message
-          : "Файл не похож на резервную копию ZeTer OS."
+          : importText("security.import.invalid_file", "Файл не похож на резервную копию ZeTer OS.")
       );
       return { ok: false, error };
     } finally {

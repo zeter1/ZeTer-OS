@@ -22,7 +22,7 @@
     const normalizeTaskStore = typeof options.normalizeTaskStore === "function" ? options.normalizeTaskStore : store => store;
     const desktopName = typeof options.desktopName === "function" ? options.desktopName : () => "Рабочий стол";
     const getDesktopRoot = typeof options.getDesktopRoot === "function" ? options.getDesktopRoot : () => "desktop";
-    const item = params.itemId ? fs[params.itemId] : null;
+    const item = params.itemId ? (Object.getOwnPropertyDescriptor(fs ?? {}, params.itemId)?.value) : null;
     if (item?.type === "tasklist") {
       normalizeTaskStore(item);
       return {
@@ -55,7 +55,7 @@
 
   function taskEditorStoreFromParams(params = {}, options = {}) {
     if (params.itemId) {
-      const item = options.state?.fs?.[params.itemId];
+      const item = (Object.getOwnPropertyDescriptor(options.state?.fs ?? {}, params.itemId)?.value);
       if (!item || item.type !== "tasklist") return null;
       return taskStoreFromParams({ itemId: params.itemId }, options);
     }

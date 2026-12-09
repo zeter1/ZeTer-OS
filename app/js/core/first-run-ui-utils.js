@@ -5,6 +5,9 @@
   if (!coreUtils) throw new Error("ZeTer OS first-run UI utils require core utils.");
 
   const { escapeHtml } = coreUtils;
+  const t = value => window.ZETER_LOCALIZATION?.t(value) ?? value;
+  const h = (parts, ...values) => window.ZETER_LOCALIZATION?.html(parts, ...values) ?? parts.reduce((out, part, index) => out + (index ? String(values[index-1]) : "") + part, "");
+
 
   const icon = paths => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
   const icons = Object.freeze({
@@ -20,12 +23,13 @@
   });
 
   function firstRunScreenHTML(osVersion = "") {
-    return `
+    return h`
       <article class="first-run-card">
         <header class="first-run-header">
           <div class="first-run-brand"><img src="assets/icons/zeter-logo.svg" alt=""><span>ZeTer OS</span></div>
           <span class="first-run-version">Версия ${escapeHtml(osVersion)}</span>
         </header>
+        ${window.ZETER_LOCALIZATION?.firstRunPicker() || ""}
         <div class="first-run-layout">
           <section class="first-run-intro" aria-labelledby="first-run-title">
             <span class="first-run-eyebrow"><span aria-hidden="true"></span>МЕСТО ДЛЯ ТВОИХ ИДЕЙ</span>
@@ -130,41 +134,41 @@
   function setupStepHTML(step, draft, initial) {
     const check = value => value ? " checked" : "";
     const select = (value, current) => String(value) === String(current) ? " selected" : "";
-    const field = (key, title, description, value) => `<label class="first-run-toggle"><span><strong>${title}</strong><small>${description}</small></span><input type="checkbox" name="${key}"${check(value)}></label>`;
+    const field = (key, title, description, value) => `<label class="first-run-toggle"><span><strong>${escapeHtml(t(title))}</strong><small>${escapeHtml(t(description))}</small></span><input type="checkbox" name="${key}"${check(value)}></label>`;
     const accessibility = draft.systemSettings.accessibility;
     const notifications = draft.systemSettings.notifications;
-    const textSize = `<label class="first-run-field">Размер текста<select name="textScale">${[90,100,110,120].map(size => `<option value="${size}"${select(size, accessibility.textScale)}>${size}%${size === 100 ? " · стандартный" : ""}</option>`).join("")}</select></label>`;
+    const textSize = h`<label class="first-run-field">Размер текста<select name="textScale">${[90,100,110,120].map(size => `<option value="${size}"${select(size, accessibility.textScale)}>${size}%${size === 100 ? " · " + t("стандартный") : ""}</option>`).join("")}</select></label>`;
     const contrast = field("highContrast", "Повышенный контраст", "Более заметные границы и подписи", accessibility.highContrast);
-    if (step === 0) return `<h1 id="first-run-title">Начнём с твоего стола</h1><p class="first-run-setup-lead">Дай ему имя и выбери настроение. Всё можно изменить позже.</p>
+    if (step === 0) return h`<h1 id="first-run-title">Начнём с твоего стола</h1><p class="first-run-setup-lead">Дай ему имя и выбери настроение. Всё можно изменить позже.</p>
       <label class="first-run-field">Название рабочего стола<input name="desktopName" maxlength="80" required autocomplete="off" value="${escapeHtml(draft.desktopName)}" placeholder="Например, Моя мастерская"></label>
-      <fieldset class="first-run-wallpapers"><legend>Фон рабочего стола</legend>${Object.entries(wallpapers).map(([id, label]) => `<label><input type="radio" name="wallpaper" value="${id}"${check(draft.wallpaper === id)}><span class="first-run-wall first-run-wall-${id}"><span>${label}</span></span></label>`).join("")}</fieldset>
-      <div class="first-run-fields"><label class="first-run-field">Размер значков<select name="iconSize">${[["small","Маленькие"],["medium","Обычные"],["large","Крупные"]].map(([id,label]) => `<option value="${id}"${select(id,draft.desktopAppearance.iconSize)}>${label}</option>`).join("")}</select></label><label class="first-run-field">Расстояние между значками<select name="density"><option value="compact"${select("compact",draft.desktopAppearance.density)}>Компактно</option><option value="comfortable"${select("comfortable",draft.desktopAppearance.density)}>Свободнее</option></select></label></div>
+      <fieldset class="first-run-wallpapers"><legend>Фон рабочего стола</legend>${Object.entries(wallpapers).map(([id, label]) => `<label><input type="radio" name="wallpaper" value="${id}"${check(draft.wallpaper === id)}><span class="first-run-wall first-run-wall-${id}"><span>${escapeHtml(t(label))}</span></span></label>`).join("")}</fieldset>
+      <div class="first-run-fields"><label class="first-run-field">Размер значков<select name="iconSize">${[["small","Маленькие"],["medium","Обычные"],["large","Крупные"]].map(([id,label]) => `<option value="${id}"${select(id,draft.desktopAppearance.iconSize)}>${escapeHtml(t(label))}</option>`).join("")}</select></label><label class="first-run-field">Расстояние между значками<select name="density"><option value="compact"${select("compact",draft.desktopAppearance.density)}>Компактно</option><option value="comfortable"${select("comfortable",draft.desktopAppearance.density)}>Свободнее</option></select></label></div>
             ${field("extensions", "Показывать расширения файлов", "Например, отчёт.docx вместо отчёт. Имена файлов сохраняются.", draft.desktopAppearance.extensions)}
       <details class="first-run-access"><summary>Размер текста и контраст</summary>${textSize}${contrast}</details>
       <div class="first-run-desktop-preview" data-first-desktop-preview aria-label="Предпросмотр стола"><strong class="first-run-preview-name" data-first-preview-name></strong><span>${icons.files}<small>Документ.docx</small></span><span>${icons.check}<small>Задачи</small></span><span>${icons.grid}<small>Приложения</small></span></div>`;
-    if (step === 1) return `<h1 id="first-run-title">Приложения под рукой</h1><p class="first-run-setup-lead">Отметь, что разместить на столе и на панели задач. Остальные приложения останутся в каталоге. Снятие галочки убирает только ярлык, сохраняя материалы.</p>
+    if (step === 1) return h`<h1 id="first-run-title">Приложения под рукой</h1><p class="first-run-setup-lead">Отметь, что разместить на столе и на панели задач. Остальные приложения останутся в каталоге. Снятие галочки убирает только ярлык, сохраняя материалы.</p>
       <div class="first-run-app-head"><span>Приложение</span><span>На столе</span><span>На панели</span></div>
-      <div class="first-run-app-list">${initial.apps.map(app => `<div class="first-run-app-row"><span><b aria-hidden="true">${escapeHtml(app.icon)}</b><strong>${escapeHtml(app.name)}</strong></span><label><span class="first-run-sr-only">На столе: ${escapeHtml(app.name)}</span><input type="checkbox" name="desktopApps" value="${escapeHtml(app.id)}"${check(draft.desktopApps.includes(app.id))}></label><label><span class="first-run-sr-only">На панели задач: ${escapeHtml(app.name)}</span><input type="checkbox" name="taskbarApps" value="${escapeHtml(app.id)}"${check(draft.taskbarApps.includes(app.id))}></label></div>`).join("")}</div><p class="first-run-setup-lead first-run-small-note">Пуск и поиск всегда остаются на панели задач.</p>`;
-    if (step === 2) return `<h1 id="first-run-title">Сделай работу удобной</h1><p class="first-run-setup-lead">Выбери размер текста и поведение интерфейса.</p>
-      <div class="first-run-fields">${textSize}<label class="first-run-field">Размер новых окон<select name="openingSize">${[["full","Вся рабочая область"],["large","Большой"],["medium","Средний"],["compact","Компактный"]].map(([id,label]) => `<option value="${id}"${select(id,draft.systemSettings.windows.openingSize)}>${label}</option>`).join("")}</select></label></div>
+      <div class="first-run-app-list">${initial.apps.map(app => h`<div class="first-run-app-row"><span><b aria-hidden="true">${escapeHtml(app.icon)}</b><strong>${escapeHtml(t(app.name))}</strong></span><label><span class="first-run-sr-only">На столе: ${escapeHtml(t(app.name))}</span><input type="checkbox" name="desktopApps" value="${escapeHtml(app.id)}"${check(draft.desktopApps.includes(app.id))}></label><label><span class="first-run-sr-only">На панели задач: ${escapeHtml(t(app.name))}</span><input type="checkbox" name="taskbarApps" value="${escapeHtml(app.id)}"${check(draft.taskbarApps.includes(app.id))}></label></div>`).join("")}</div><p class="first-run-setup-lead first-run-small-note">Пуск и поиск всегда остаются на панели задач.</p>`;
+    if (step === 2) return h`<h1 id="first-run-title">Сделай работу удобной</h1><p class="first-run-setup-lead">Выбери размер текста и поведение интерфейса.</p>
+      <div class="first-run-fields">${textSize}<label class="first-run-field">Размер новых окон<select name="openingSize">${[["full","Вся рабочая область"],["large","Большой"],["medium","Средний"],["compact","Компактный"]].map(([id,label]) => `<option value="${id}"${select(id,draft.systemSettings.windows.openingSize)}>${escapeHtml(t(label))}</option>`).join("")}</select></label></div>
       <div class="first-run-preview" data-first-preview><strong>Вот так будет выглядеть текст</strong><p>Важные идеи начинаются с удобного места для работы.</p></div>
       ${field("largeControls", "Крупные кнопки", "Легче выбирать элементы мышью и касанием", accessibility.largeControls)}
       ${contrast}
       ${field("reducedMotion", "Меньше анимации", "Спокойные переходы без лишнего движения", accessibility.reducedMotion)}`;
-    if (step === 3) return `<h1 id="first-run-title">Нужное — вовремя</h1><p class="first-run-setup-lead">Настрой напоминания внутри ZeTer OS. Они работают, пока приложение открыто.</p>
+    if (step === 3) return h`<h1 id="first-run-title">Нужное — вовремя</h1><p class="first-run-setup-lead">Настрой напоминания внутри ZeTer OS. Они работают, пока приложение открыто.</p>
       ${field("notificationsEnabled", "Показывать уведомления", "Общий переключатель уведомлений системы", notifications.enabled)}
       ${field("tasks", "Напоминания о задачах", "Не пропускать сроки твоих задач", notifications.tasks)}
       ${field("calendar", "События календаря", "Напоминать о запланированных событиях", notifications.calendar)}
       ${field("system", "Системные сообщения", "Сообщать о событиях и состоянии ZeTer OS", notifications.system)}
       ${field("quietHoursEnabled", "Тихие часы", "Приглушать обычные уведомления в выбранное время", notifications.quietHoursEnabled)}
       <div class="first-run-fields"><label class="first-run-field">Начало тихих часов<input type="time" name="quietFrom" value="${escapeHtml(notifications.quietFrom)}" required></label><label class="first-run-field">Окончание<input type="time" name="quietTo" value="${escapeHtml(notifications.quietTo)}" required></label></div>`;
-    if (step === 4) return `<h1 id="first-run-title">Как начинать работу</h1><p class="first-run-setup-lead">Определи, что ZeTer OS откроет при следующем запуске.</p>
+    if (step === 4) return h`<h1 id="first-run-title">Как начинать работу</h1><p class="first-run-setup-lead">Определи, что ZeTer OS откроет при следующем запуске.</p>
       ${field("restoreWindows", "Возвращать открытые окна", "Восстанавливать приложения выбранного рабочего стола", draft.systemSettings.startup.restoreWindows)}
       <div class="first-run-fields"><label class="first-run-field">Стартовый рабочий стол<select name="startupDesktop"><option value="last"${select("last",draft.systemSettings.startup.desktop)}>Последний открытый</option>${initial.desktops.map(desktop => `<option value="${escapeHtml(desktop.id)}"${select(desktop.id,draft.systemSettings.startup.desktop)}>${escapeHtml(desktop.id === initial.desktopId ? draft.desktopName : desktop.name)}</option>`).join("")}</select></label>
       <label class="first-run-field">Окно ZeTer OS<select name="windowMode"><option value="maximized"${select("maximized",draft.systemSettings.startup.windowMode)}>Развёрнутое</option><option value="windowed"${select("windowed",draft.systemSettings.startup.windowMode)}>Обычное окно</option></select></label></div>
       <section class="first-run-native-startup"><label class="first-run-toggle"><span><strong>Запускать вместе с Windows</strong><small data-first-startup-status>Проверяем доступность…</small></span><input type="checkbox" data-first-windows-startup disabled></label><p class="first-run-small-note">Автозапуск меняется сразу при переключении. Остальные параметры — после «Сохранить и начать».</p></section>`;
-    return `<h1 id="first-run-title">Всё готово к началу</h1><p class="first-run-setup-lead">Проверь свой выбор. После сохранения можно пройти короткое обучение.</p>
-      <dl class="first-run-summary"><div><dt>Рабочий стол</dt><dd>${escapeHtml(draft.desktopName)}</dd></div><div><dt>Оформление</dt><dd>${wallpapers[draft.wallpaper]} · текст ${accessibility.textScale}%</dd></div><div><dt>Приложения</dt><dd>На столе: ${draft.desktopApps.length} · на панели: ${draft.taskbarApps.length}</dd></div><div><dt>Уведомления</dt><dd>${notifications.enabled ? "Включены" : "Выключены"}${notifications.quietHoursEnabled ? " · с тихими часами" : ""}</dd></div><div><dt>При запуске</dt><dd>${draft.systemSettings.startup.restoreWindows ? "Возвращать окна" : "Чистый стол"} · ${draft.systemSettings.startup.windowMode === "windowed" ? "обычное окно" : "развёрнутое окно"}</dd></div></dl>
+    return h`<h1 id="first-run-title">Всё готово к началу</h1><p class="first-run-setup-lead">Проверь свой выбор. После сохранения можно пройти короткое обучение.</p>
+      <dl class="first-run-summary"><div><dt>Рабочий стол</dt><dd>${escapeHtml(draft.desktopName)}</dd></div><div><dt>Оформление</dt><dd>${escapeHtml(t(wallpapers[draft.wallpaper]))} · текст ${accessibility.textScale}%</dd></div><div><dt>Приложения</dt><dd>На столе: ${draft.desktopApps.length} · на панели: ${draft.taskbarApps.length}</dd></div><div><dt>Уведомления</dt><dd>${t(notifications.enabled ? "Включены" : "Выключены")}${notifications.quietHoursEnabled ? " · " + t("с тихими часами") : ""}</dd></div><div><dt>При запуске</dt><dd>${t(draft.systemSettings.startup.restoreWindows ? "Возвращать окна" : "Чистый стол")} · ${t(draft.systemSettings.startup.windowMode === "windowed" ? "обычное окно" : "развёрнутое окно")}</dd></div></dl>
       <div class="first-run-data-note">${icons.shield}<div><strong>Сохраняется на этом устройстве</strong><p>В Windows-приложении — в папке data рядом с программой. В браузере — в хранилище этого сайта: очистка хранилища может удалить данные.</p><p>Создавай ZIP-бэкапы через Центр безопасности данных и храни их отдельно от папки программы. Бэкап можно импортировать на другом устройстве.</p></div></div>
       ${field("showTour", "Предложить обучение на рабочем столе", `${tourSteps.length} коротких уроков с учебными примерами`, draft.showTour)}`;
   }
@@ -182,7 +186,7 @@
       const checked = name => Boolean(form.elements.namedItem(name)?.checked);
       if (step === 0) {
         const input = form.elements.namedItem("desktopName");
-        if (validate && !input.value.trim()) { input.setCustomValidity("Введи название рабочего стола."); input.reportValidity(); return false; }
+        if (validate && !input.value.trim()) { input.setCustomValidity(t("Введи название рабочего стола.")); input.reportValidity(); return false; }
         draft.desktopName = input.value.trim();
         draft.wallpaper = value("wallpaper");
         draft.systemSettings.accessibility.textScale = Number(value("textScale"));
@@ -211,12 +215,12 @@
     }
     function render() {
       generation++;
-      dialog.innerHTML = `<article class="first-run-card first-run-setup-card"><header class="first-run-header"><div class="first-run-brand"><img src="assets/icons/zeter-logo.svg" alt=""><span>ZeTer OS</span></div><span class="first-run-version">Первая настройка · ${escapeHtml(osVersion)}</span></header>
+      dialog.innerHTML = h`<article class="first-run-card first-run-setup-card"><header class="first-run-header"><div class="first-run-brand"><img src="assets/icons/zeter-logo.svg" alt=""><span>ZeTer OS</span></div><span class="first-run-version">Первая настройка · ${escapeHtml(osVersion)}</span></header>
         <ol class="first-run-stepper" aria-label="Этапы настройки">${setupSteps.map((title,index) => {
           const complete = index < step && (step !== setupSteps.length - 1 || index <= reviewFrom);
-          return `<li${index === step ? ' aria-current="step"' : ""} class="${complete ? "is-complete" : ""}"><span>${complete ? "✓" : index + 1}</span><span>${title}</span></li>`;
+          return `<li${index === step ? ' aria-current="step"' : ""} class="${complete ? "is-complete" : ""}"><span>${complete ? "✓" : index + 1}</span><span>${escapeHtml(t(title))}</span></li>`;
         }).join("")}</ol>
-        <form class="first-run-setup-form"><div class="first-run-setup-content">${setupStepHTML(step,draft,initial)}<p class="first-run-error" data-first-error role="alert" hidden></p></div><footer class="first-run-setup-actions"><button type="button" data-setup-back>${step === 0 ? "К приветствию" : "Назад"}</button>${step === 1 ? `<button type="submit" data-setup-review>К проверке</button>` : `<span>Шаг ${step + 1} из ${setupSteps.length}</span>`}<button class="first-run-primary" type="submit">${step === setupSteps.length - 1 ? "Сохранить и начать" : step === 1 ? "Доп. настройки" : "Продолжить"} ${icons.arrow}</button></footer></form></article>`;
+        <form class="first-run-setup-form"><div class="first-run-setup-content">${setupStepHTML(step,draft,initial)}<p class="first-run-error" data-first-error role="alert" hidden></p></div><footer class="first-run-setup-actions"><button type="button" data-setup-back>${t(step === 0 ? "К приветствию" : "Назад")}</button>${step === 1 ? h`<button type="submit" data-setup-review>К проверке</button>` : h`<span>Шаг ${step + 1} из ${setupSteps.length}</span>`}<button class="first-run-primary" type="submit">${t(step === setupSteps.length - 1 ? "Сохранить и начать" : step === 1 ? "Доп. настройки" : "Продолжить")} ${icons.arrow}</button></footer></form></article>`;
       dialog.querySelector(".first-run-setup-lead").id = "first-run-description";
       const title = dialog.querySelector("h1");
       title.tabIndex = -1;
@@ -236,7 +240,7 @@
         desktopPreview.querySelector("[data-first-preview-name]").textContent = dialog.querySelector('[name="desktopName"]').value;
         desktopPreview.dataset.iconSize = dialog.querySelector('[name="iconSize"]').value;
         desktopPreview.dataset.density = dialog.querySelector('[name="density"]').value;
-        desktopPreview.querySelector("small").textContent = dialog.querySelector('[name="extensions"]').checked ? "Документ.docx" : "Документ";
+        desktopPreview.querySelector("small").textContent = t(dialog.querySelector('[name="extensions"]').checked ? "Документ.docx" : "Документ");
       }
     }
     function onInput(event) {
@@ -437,14 +441,14 @@
         ? "Можно сохранить резервную копию своего пространства или вернуться к работе."
         : "15 уроков: курсор открывает настоящие меню и окна ZeTer OS и показывает действия на учебных материалах.");
       const picker = `<div class="first-run-lesson-picker">${tourSteps.map((step, i) => `<button type="button" data-tour-select="${i}">${icons[step.icon]} ${step.name}</button>`).join("")}</div>`;
-      const progress = lesson ? `<div class="first-run-tour-progress" aria-label="Шаг ${index+1} из ${tourSteps.length}">${tourSteps.map((_, i) => `<span class="${i < index ? "is-past" : i === index ? "is-current" : ""}"></span>`).join("")}</div>` : "";
-      const body = lesson ? `<p class="first-run-live-status" data-live-status role="status">${ready ? "Подготавливаем следующий показ…" : "Открываем учебный рабочий стол…"}</p>
+      const progress = lesson ? h`<div class="first-run-tour-progress" aria-label="Шаг ${index+1} из ${tourSteps.length}">${tourSteps.map((_, i) => `<span class="${i < index ? "is-past" : i === index ? "is-current" : ""}"></span>`).join("")}</div>` : "";
+      const body = lesson ? h`<p class="first-run-live-status" data-live-status role="status">${ready ? "Подготавливаем следующий показ…" : "Открываем учебный рабочий стол…"}</p>
         <div class="first-run-live-controls"><button type="button" data-live-replay>Повторить</button><button type="button" data-live-next hidden>Показать действие</button></div>`
         : finished ? '<p data-tour-status role="status"></p>' : picker;
       const actions = lesson
-        ? `<button type="button" data-tour-back>Назад</button><button type="button" class="first-run-primary" data-tour-next>${index === 14 ? "Завершить" : "Далее"} ${icons.arrow}</button>`
+        ? h`<button type="button" data-tour-back>Назад</button><button type="button" class="first-run-primary" data-tour-next>${index === 14 ? "Завершить" : "Далее"} ${icons.arrow}</button>`
         : finished ? '<button type="button" data-tour-exit>К рабочему столу</button><button type="button" class="first-run-primary" data-first-backup-create>Создать ZIP-бэкап</button>'
-          : `<button type="button" data-tour-exit>К рабочему столу</button><button type="button" class="first-run-primary" data-tour-select="${resume < 0 ? 0 : resume}">${resume < 0 ? "Начать обучение" : "Продолжить обучение"}</button>`;
+          : h`<button type="button" data-tour-exit>К рабочему столу</button><button type="button" class="first-run-primary" data-tour-select="${resume < 0 ? 0 : resume}">${resume < 0 ? "Начать обучение" : "Продолжить обучение"}</button>`;
       dialog.insertAdjacentHTML("beforeend", `<section class="first-run-tour-card${lesson ? " first-run-tour-live" : " first-run-tour-centered"}">
         <div class="first-run-tour-content"><div class="first-run-tour-top"><span>${lesson ? `УЧЕБНЫЙ СТОЛ · ${index + 1} ИЗ 15` : "ZETER OS · ПЕРВЫЕ ШАГИ"}</span>${lesson ? '<button type="button" data-tour-exit>Позже</button>' : ""}</div>
         ${progress}<h1 id="first-run-title" tabindex="-1">${title}</h1><p id="first-run-description">${text}</p>${body}</div>

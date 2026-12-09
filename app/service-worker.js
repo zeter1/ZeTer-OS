@@ -1,5 +1,5 @@
 const ZETER_CACHE_REVISION = "web-snapshots-1";
-const ZETER_CACHE = "zeter-os-4.0.140-web-snapshots-1";
+const ZETER_CACHE = "zeter-os-4.0.160-web-snapshots-1";
 const ZETER_ASSETS = [
   "./",
   "./index.html",
@@ -30,6 +30,7 @@ const ZETER_ASSETS = [
   "./js/core/dialog-utils.js",
   "./js/core/config.js",
   "./js/core/utils.js",
+  "./js/core/localization-utils.js",
   "./js/core/runtime-capabilities-utils.js",
   "./js/core/system-settings-utils.js",
   "./js/core/shortcut-utils.js",

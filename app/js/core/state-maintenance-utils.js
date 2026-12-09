@@ -12,6 +12,22 @@
     "Term" + "inal"
   ]);
 
+  // Publish JSON state as own data properties, never through inherited setters.
+  // Keep the live object's identity (controllers may retain references to it).
+  function replaceStateContents(target, source) {
+    if (target === source) return target;
+    const entries = Object.entries(Object.getOwnPropertyDescriptors(source))
+      .filter(([, descriptor]) => descriptor.enumerable);
+    if (entries.some(([, descriptor]) => !Object.hasOwn(descriptor, "value"))) {
+      throw new TypeError("State must contain own data properties.");
+    }
+    const descriptors = Object.fromEntries(entries.map(([key, { value }]) =>
+      [key, { value, enumerable: true, writable: true, configurable: true }]));
+    Object.keys(target).forEach(key => delete target[key]);
+    Object.defineProperties(target, descriptors);
+    return target;
+  }
+
   function asIdSet(ids = []) {
     if (ids instanceof Set) return new Set([...ids].filter(Boolean));
     if (Array.isArray(ids)) return new Set(ids.filter(Boolean));
@@ -23,7 +39,7 @@
     const hasShortcut = Object.values(target.fs).some(item => item?.type === "app" && item.appId === appId && !item.deletedAt);
     if (hasShortcut) return target;
     const id = `app_${appId}`;
-    if (target.fs[id]) return target;
+    if ((Object.getOwnPropertyDescriptor(target.fs ?? {}, id)?.value)) return target;
     target.fs[id] = { id, type: "app", name, parent: "desktop", x, y, createdAt: Date.now(), updatedAt: Date.now(), appId };
     return target;
   }
@@ -32,7 +48,7 @@
     if (!target) return target;
     if (target.fs) {
       Object.keys(target.fs).forEach(id => {
-        const item = target.fs[id];
+        const item = (Object.getOwnPropertyDescriptor(target.fs ?? {}, id)?.value);
         const isRemovedApp = item && item.type === "app" && (REMOVED_APP_IDS.has(item.appId) || REMOVED_APP_NAMES.has(item.name));
         if (isRemovedApp) delete target.fs[id];
       });
@@ -83,7 +99,7 @@
 
   function expandItemIdsInTarget(target = {}, ids = []) {
     const fs = target?.fs || {};
-    const out = new Set([...asIdSet(ids)].filter(id => fs[id]));
+    const out = new Set([...asIdSet(ids)].filter(id => (Object.getOwnPropertyDescriptor(fs ?? {}, id)?.value)));
     let changed = true;
     while (changed) {
       changed = false;
@@ -112,7 +128,7 @@
     const ids = asIdSet(deletedIds);
     if (!target || !ids.size) return target;
     const blocked = id => ids.has(id);
-    const removedApps = new Set([...ids].map(id => target.fs?.[id]).filter(item => item?.type === "app").map(item => item.appId));
+    const removedApps = new Set([...ids].map(id => (Object.getOwnPropertyDescriptor(target.fs ?? {}, id)?.value)).filter(item => item?.type === "app").map(item => item.appId));
     if (Array.isArray(target.taskbarPinnedApps) && removedApps.size) {
       target.taskbarPinnedApps = target.taskbarPinnedApps.filter(appId => !removedApps.has(appId) || Object.values(target.fs || {}).some(item => item?.type === "app" && item.appId === appId && !item.deletedAt && !ids.has(item.id)));
     }
@@ -167,7 +183,7 @@
     (target.desktops || []).forEach(desk => {
       desk.data = desk.data || {};
       desk.data.noteStickies = Array.isArray(desk.data.noteStickies)
-        ? desk.data.noteStickies.filter(sticky => sticky && fs[sticky.noteId]?.type === "note")
+        ? desk.data.noteStickies.filter(sticky => sticky && (Object.getOwnPropertyDescriptor(fs ?? {}, sticky.noteId)?.value)?.type === "note")
         : [];
     });
     return target;
@@ -220,7 +236,7 @@
       const apps = getApps();
       const appIds = new Set();
       deletedIds.forEach(id => {
-        const item = state.fs[id];
+        const item = (Object.getOwnPropertyDescriptor(state.fs ?? {}, id)?.value);
         const appId = itemTaskbarAppId(item);
         if (!appId) return;
         if (item?.type === "app" || apps[appId]?.hidden) appIds.add(appId);
@@ -246,7 +262,7 @@
       const state = getState();
 
       deletedIds.forEach(id => {
-        const item = state.fs[id];
+        const item = (Object.getOwnPropertyDescriptor(state.fs ?? {}, id)?.value);
         if (!item) return;
         item.pinnedInStart = false;
         item.startPinnedAt = 0;
@@ -269,6 +285,7 @@
   }
 
   window.ZETER_STATE_MAINTENANCE_UTILS = Object.freeze({
+    replaceStateContents,
     ensureSystemAppShortcut,
     removeExplorerAppShortcutsFromState,
     removeWorkspaceDocumentsFoldersFromState,

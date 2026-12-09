@@ -5,9 +5,9 @@
 <!-- BEGIN GENERATED CORE SUMMARY -->
 > Этот блок обновляется командой `python tools/update_docs.py --write`.
 
-- Core-модулей: 103.
-- Публичных глобалов: 103.
-- Статических зависимостей: 235.
+- Core-модулей: 104.
+- Публичных глобалов: 104.
+- Статических зависимостей: 254.
 - Подробный порядок: [MODULE_DEPENDENCIES.md](MODULE_DEPENDENCIES.md).
 <!-- END GENERATED CORE SUMMARY -->
 
@@ -57,6 +57,7 @@
 | `app/js/core/version.js` | `ZETER_OS_VERSION` | Версия интерфейса |
 | `app/js/core/config.js` | `ZETER_OS_CONFIG` | Storage IDs, лимиты, cache-name и общие константы |
 | `app/js/core/utils.js` | `ZETER_CORE_UTILS` | Базовые DOM, text, date, ID и math helpers |
+| `app/js/core/localization-utils.js` | `ZETER_LOCALIZATION` | Словари интерфейса, локаль документа, статическая оболочка и выбор языка |
 | `app/js/core/dialog-utils.js` | `ZETER_DIALOG_UTILS` | Подтверждения, ввод и сообщения в стиле ZeTer OS |
 | `app/js/core/preferences-writer-utils.js` | `ZETER_PREFERENCES_WRITER_UTILS` | Общая revision-aware очередь параметров Пуска и Настроек: объединение intent, последовательные ACK, error/retry/discard, подписки; adapter владеет публикацией |
 | `app/js/core/system-settings-utils.js` | `ZETER_SYSTEM_SETTINGS_UTILS` | Defaults и совместимая нормализация глобальных настроек, горячие клавиши, тихие часы и решение о доставке уведомлений |

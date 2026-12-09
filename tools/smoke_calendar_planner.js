@@ -82,7 +82,7 @@ assert.equal(normalizers.normalizeCalendarCategory("unknown"), "personal");
 assert.equal(normalizers.normalizeCalendarCategories(Array.from({ length: 110 }, (_, index) => ({ id: `calcat_${index}`, name: `Категория ${index}` }))).length, 100);
 // Non-calendar import boundaries are deliberately inert; the full validator below receives no files/images.
 Object.assign(box, { ZETER_ASSET_UTILS: {}, ZETER_SECURITY_PROTECTION_UTILS: {}, ZETER_RICH_TEXT_UTILS: {}, ZETER_ITEM_CUSTOMIZATION_UTILS: {} });
-for (const file of ["import-utils", "state-import-validator"]) vm.runInContext(fs.readFileSync(path.join(root, `app/js/core/${file}.js`), "utf8"), box);
+for (const file of ["security-protection-utils", "import-utils", "state-import-validator"]) vm.runInContext(fs.readFileSync(path.join(root, `app/js/core/${file}.js`), "utf8"), box);
 const validator = box.ZETER_STATE_IMPORT_VALIDATOR;
 validator.validateImportedEvents([clone(attached)], "Календарь");
 assert.deepEqual(clone(normalize(clone(attached))).attachments, clone(attached.attachments));

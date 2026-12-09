@@ -485,7 +485,7 @@
 
   function endpointExists(kind, id, state = {}, workspace = {}) {
     if (!safeId(id)) return false;
-    if (kind === "fs") return Boolean(state?.fs?.[id]);
+    if (kind === "fs") return Boolean((Object.getOwnPropertyDescriptor(state?.fs ?? {}, id)?.value));
     if (kind === "event") return (Array.isArray(workspace?.events) ? workspace.events : []).some(entry => entry?.id === id);
     if (kind === "task") {
       if ((Array.isArray(workspace?.tasks) ? workspace.tasks : []).some(entry => entry?.id === id)) return true;
@@ -547,7 +547,7 @@
     const broken = [];
     const requireFs = (id, label) => {
       const desktopRoot = id === "desktop" || (Array.isArray(state?.desktops) && state.desktops.some(entry => entry?.id === id));
-      if (id && !desktopRoot && !state?.fs?.[id]) broken.push(`${label}: ${id}`);
+      if (id && !desktopRoot && !(Object.getOwnPropertyDescriptor(state?.fs ?? {}, id)?.value)) broken.push(`${label}: ${id}`);
     };
     if (["event_before", "event_relative"].includes(automation.type)) {
       if (!automation.eventId) broken.push("Не выбрано событие");
@@ -745,7 +745,7 @@
   function fileAddedDueRun(automation, context = {}) {
     const fileId = safeId(context.addedFileId || context.file?.id);
     if (!fileId) return null;
-    const item = context.file || context.state?.fs?.[fileId];
+    const item = context.file || (Object.getOwnPropertyDescriptor(context.state?.fs ?? {}, fileId)?.value);
     if (!item) return null;
     if (automation.folderId && item.parent !== automation.folderId) return null;
     return Object.freeze({
@@ -888,7 +888,7 @@
     const now = typeof options.now === "function" ? options.now : Date.now;
     const resolveFileFolderName = typeof options.resolveFileFolderName === "function"
       ? options.resolveFileFolderName
-      : (file, state) => state?.fs?.[file?.parent]?.name || "";
+      : (file, state) => (Object.getOwnPropertyDescriptor(state?.fs ?? {}, file?.parent)?.value)?.name || "";
 
     function current() {
       const state = getState() || {};
@@ -940,7 +940,7 @@
       const added = currentIds.filter(id => !known.has(id));
       runtime.knownFileIds = currentIds.slice(-AUTOMATION_KNOWN_FILE_MAX_ITEMS);
       added.forEach(fileId => {
-        const file = state.fs[fileId];
+        const file = (Object.getOwnPropertyDescriptor(state.fs ?? {}, fileId)?.value);
         workspace.automations.forEach(automation => {
           if (automation.type !== "file_added") return;
           const run = pendingRunForAutomation(automation, { now: now(), state, workspace, file, addedFileId: fileId });
@@ -989,7 +989,7 @@
     function eventContextFor(entry, state, workspace) {
       const context = { state, workspace, eventDate: entry.queueEntry?.eventDate || entry.run?.eventDate || "" };
       if (entry.run?.fileId) {
-        context.file = state.fs?.[entry.run.fileId];
+        context.file = (Object.getOwnPropertyDescriptor(state.fs ?? {}, entry.run.fileId)?.value);
         context.fileFolderName = resolveFileFolderName(context.file, state, workspace);
       }
       if (entry.run?.eventId) context.event = (workspace.events || []).find(item => item?.id === entry.run.eventId);
@@ -1002,7 +1002,7 @@
             .find(item => item?.id === entry.run?.triggerId) || null;
         }
       }
-      if (entry.automation.type.startsWith("note_")) context.note = state.fs?.[entry.run?.triggerId];
+      if (entry.automation.type.startsWith("note_")) context.note = (Object.getOwnPropertyDescriptor(state.fs ?? {}, entry.run?.triggerId)?.value);
       context.origin = {
         automationId: entry.queueEntry?.originAutomationId || "",
         chainId: entry.queueEntry?.chainId || "",
@@ -1193,10 +1193,10 @@
         triggerType,
         state,
         workspace,
-        file: event.fileId ? state.fs?.[event.fileId] : event.file,
+        file: event.fileId ? (Object.getOwnPropertyDescriptor(state.fs ?? {}, event.fileId)?.value) : event.file,
         event: event.eventId ? (workspace.events || []).find(item => item?.id === event.eventId) : event.event,
         task: event.taskId ? (workspace.tasks || []).find(item => item?.id === event.taskId) : event.task,
-        note: event.noteId ? state.fs?.[event.noteId] : event.note
+        note: event.noteId ? (Object.getOwnPropertyDescriptor(state.fs ?? {}, event.noteId)?.value) : event.note
       };
       const queued = [];
       workspace.automations.forEach(automation => {

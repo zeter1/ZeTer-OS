@@ -2140,6 +2140,20 @@ class NativeStorageApi:
         """Public runtime identity only; no paths, settings or state access."""
         return {"ok": True, "kind": "exe" if getattr(sys, "frozen", False) else "python", "platform": sys.platform}
 
+    def get_system_locale(self) -> Dict[str, Any]:
+        """Read the Windows user UI language, not private files or regional formats."""
+        if sys.platform != "win32":
+            return {"ok": True, "locale": None}
+        try:
+            kernel = ctypes.windll.kernel32
+            ui_language = kernel.GetUserDefaultUILanguage()
+            buffer = ctypes.create_unicode_buffer(85)
+            if ui_language and kernel.LCIDToLocaleName(ui_language, buffer, len(buffer), 0):
+                return {"ok": True, "locale": buffer.value}
+        except (AttributeError, OSError, ValueError):
+            pass
+        return {"ok": True, "locale": None}
+
     def open_sticky_window(self, payload: Any) -> Dict[str, Any]:
         if self._closing or self._sticky_windows is None:
             return {"ok": False, "error": "Отдельные стикеры доступны в запущенном Windows-приложении."}

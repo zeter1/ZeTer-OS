@@ -36,6 +36,7 @@
   ]);
 
   const DEFAULT_SYSTEM_SETTINGS = Object.freeze({
+    language: Object.freeze({ locale: "ru" }),
     windows: Object.freeze({ openingSize: "full", placement: "center", lastPositions: Object.freeze({}) }),
     clock: Object.freeze({ format: "24h", showSeconds: false, showDate: true }),
     calendar: Object.freeze({ weekStart: "monday" }),
@@ -216,6 +217,7 @@
     });
     return {
       ...source,
+      language: { locale: ["ru", "en", "es", "pt", "pl", "de", "fr", "zh-CN", "ja", "ko", "ar", "cs", "kk"].includes(source.language?.locale) ? source.language.locale : "ru" },
       startMenu: normalizeStartMenuPreferences(source.startMenu),
       windows: {
         ...windowsSource,

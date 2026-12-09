@@ -79,6 +79,7 @@ CODEMAP_GENERATED_END = "<!-- END GENERATED CORE SUMMARY -->"
 ALLOWED_EXTERNAL_ZETER_GLOBALS = frozenset({"ZETER_PYTHON_STORAGE"})
 REQUIRED_DOCS = (
     DOCS_DIR / "BRANDING.md",
+    DOCS_DIR / "LOCALIZATION.md",
     DOCS_DIR / "UCOZ.md",
     DOCS_DIR / "GOOGLE_DRIVE.md",
     DOCS_DIR / "README.md",
@@ -102,6 +103,7 @@ REQUIRED_SCRIPT_ORDER = (
     "js/core/version.js",
     "js/core/config.js",
     "js/core/utils.js",
+    "js/core/localization-utils.js",
     "js/core/dialog-utils.js",
     "js/core/runtime-capabilities-utils.js",
     "js/core/system-settings-utils.js",
@@ -1565,6 +1567,8 @@ def run_checks(strict_node: bool) -> list[CheckResult]:
     checks.extend(check_python_syntax())
     checks.extend(check_javascript_syntax(strict_node=strict_node))
     checks.extend(check_scenario_smokes(strict_node=strict_node))
+    checks.extend(check_native_smoke(strict_node=strict_node, smoke=PROJECT_ROOT / "tools/check_localization.py", key="localization.catalog_audit"))
+    checks.extend(check_native_smoke(strict_node=strict_node, smoke=PROJECT_ROOT / "tools/smoke_localization_checker.py", key="localization.checker_regression"))
     checks.extend(check_native_smoke(strict_node=strict_node, smoke=PROJECT_ROOT / "tools/smoke_calendar_exports.py", key="python.calendar_exports_smoke"))
     checks.extend(check_native_smoke(strict_node=strict_node, smoke=PROJECT_ROOT / "tools/smoke_system_notifications.py", key="python.system_notifications_smoke"))
     checks.extend(check_native_smoke(strict_node=strict_node, smoke=PROJECT_ROOT / "tools/smoke_sticky_windows.py", key="python.sticky_windows_smoke"))

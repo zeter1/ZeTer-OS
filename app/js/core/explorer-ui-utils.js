@@ -7,6 +7,10 @@
 
   const { $, $$, escapeHtml } = coreUtils;
   const safeAttr = escapeHtml;
+  const label = (key, fallback, params) => window.ZETER_LOCALIZATION?.t(key, params) ?? fallback;
+  const selectionLabel = count => label("explorer.selection_count", "Выбрано: " + count, {count});
+  const itemCountLabel = count => label("explorer.folder.item_count", count + " элементов", {count});
+  const localizedHTML = (parts, ...values) => window.ZETER_LOCALIZATION?.html(parts, ...values) ?? parts.reduce((out, part, index) => out + (index ? String(values[index-1]) : "") + part, "");
   const {
     EXPLORER_TAB_LIMIT,
     makeExplorerBlankTabId,
@@ -247,23 +251,23 @@
   }
 
   function explorerBulkbarHTML() {
-    return `
+    return localizedHTML`
         <div class="toolbar explorer-bulkbar hidden" data-bulkbar>
-          <b data-selection-count>0 выбрано</b>
+          <b data-selection-count>${escapeHtml(selectionLabel(0))}</b>
           <button data-bulk="select-all">Выделить всё</button>
           <button data-bulk="move">Переместить</button>
           <button data-bulk="delete" class="danger-btn">Удалить</button>
           <button data-bulk="download">Скачать</button>
           <button data-bulk="pin">Закрепить</button>
-          <button data-bulk="clear">Снять</button>
+          <button data-bulk="clear">${escapeHtml(label("explorer.selection.clear", "Снять"))}</button>
         </div>`;
   }
 
   function explorerPreviewEmptyHTML({ pathText = "" } = {}) {
     return `
         <div class="explorer-preview-empty">
-          <b>Быстрое превью</b>
-          <span>Выдели файл или папку, чтобы увидеть содержимое, размер, дату и быстрые действия.</span>
+          <b>${escapeHtml(label("explorer.preview.title", "Быстрое превью"))}</b>
+          <span>${escapeHtml(label("explorer.preview.hint", "Выдели файл или папку, чтобы увидеть содержимое, размер, дату и быстрые действия."))}</span>
           <small>${escapeHtml(pathText)}</small>
         </div>`;
   }
@@ -280,7 +284,7 @@
       .map(item => `<span>${item.icon || ""} ${escapeHtml(item.name)}</span>`)
       .join("");
     return `
-        <div class="explorer-preview-head"><span class="explorer-preview-icon">☑️</span><div><b>${count} выбрано</b><small>${escapeHtml(folderText + totalSizeText)}</small></div></div>
+        <div class="explorer-preview-head"><span class="explorer-preview-icon">☑️</span><div><b>${escapeHtml(selectionLabel(count))}</b><small>${escapeHtml(folderText + totalSizeText)}</small></div></div>
         <div class="explorer-preview-actions">
           <button data-preview-action="download">Скачать</button>
           <button data-preview-action="pin">Закрепить</button>
@@ -297,7 +301,7 @@
     const childList = children
       .map(child => `<span>${child.icon || ""} ${escapeHtml(child.name)}</span>`)
       .join("");
-    return `<div class="explorer-preview-folder"><b>${childCount} элементов</b>${childList || `<span>Папка пустая</span>`}</div>`;
+    return `<div class="explorer-preview-folder"><b>${escapeHtml(itemCountLabel(childCount))}</b>${childList || `<span>${escapeHtml(label("explorer.folder.empty", "Папка пустая"))}</span>`}</div>`;
   }
 
   function explorerPreviewTableBodyHTML({ rows = 0, columns = 0, pages = 0 } = {}) {
@@ -635,7 +639,7 @@
     const root = document.createElement("div");
     root.className = "explorer explorer-pro explorer-plus";
     root.dataset.viewFolder = currentFolder || "";
-    let view = normalizeExplorerView(fs[currentFolder]?.explorerView || (fs[currentFolder]?.type === "folder" ? { ...desktopView, columnWidths: {} } : desktopView));
+    let view = normalizeExplorerView((Object.getOwnPropertyDescriptor(fs ?? {}, currentFolder)?.value)?.explorerView || ((Object.getOwnPropertyDescriptor(fs ?? {}, currentFolder)?.value)?.type === "folder" ? { ...desktopView, columnWidths: {} } : desktopView));
     root.innerHTML = explorerShellHTML({ ...model.shell, view, viewMenuId: `explorer-view-${winId}` });
     const applyView = () => {
       root.dataset.viewMode = view.mode;
@@ -676,7 +680,7 @@
       sortMenu.style.top = `${top}px`;
       sortMenu.style.maxHeight = `${Math.max(150, window.innerHeight - top - 12)}px`;
     });
-    const folderBackground = String(folderBackgroundDataURL(fs[currentFolder]) || "");
+    const folderBackground = String(folderBackgroundDataURL((Object.getOwnPropertyDescriptor(fs ?? {}, currentFolder)?.value)) || "");
     if (/^data:image\/(?:png|jpe?g|webp|gif|bmp)(?:;base64)?,/i.test(folderBackground)) {
       root.classList.add("has-folder-background");
       root.style.setProperty("--folder-background-image", `url("${folderBackground}")`);
@@ -684,7 +688,7 @@
 
     bindExplorerSidebarDrag(root, {
       listRows: target => $$("[data-folder-row], [data-pinned-item]", target),
-      getItem: itemId => fs[itemId],
+      getItem: itemId => (Object.getOwnPropertyDescriptor(fs ?? {}, itemId)?.value),
       isDesktopRoot,
       isExplorerRoot,
       enableDrag: enableItemPointerDrag
@@ -694,7 +698,7 @@
     const explorerSelection = createExplorerSelectionController({
       root,
       getCurrentItems: () => currentDrawItems,
-      getItemById: id => fs[id],
+      getItemById: id => (Object.getOwnPropertyDescriptor(fs ?? {}, id)?.value),
       clearDesktopSelection,
       renderPreviewHTML: items => explorerPreviewHTML(items, currentFolder, rootId)
     });
@@ -733,7 +737,7 @@
           showProperties: showItemProperties,
           deleteItem
         }));
-        showContext(event.clientX, event.clientY, folderEntries, { title: state.fs[folderId]?.name });
+        showContext(event.clientX, event.clientY, folderEntries, { title: (Object.getOwnPropertyDescriptor(state.fs ?? {}, folderId)?.value)?.name });
       },
       showItemMenu,
       enableDrag: enableItemPointerDrag,
@@ -839,7 +843,7 @@
 
     const runSidebarAction = action => runExplorerSidebarRowAction(action, {
       rootId: navigationRootId,
-      getItem: itemId => fs[itemId],
+      getItem: itemId => (Object.getOwnPropertyDescriptor(fs ?? {}, itemId)?.value),
       expandedIds: expandedExplorerSet,
       saveExpandedIds: saveExpandedExplorerSet,
       navigateFolder,
@@ -931,7 +935,7 @@
       if (deleteItemId) {
         if (await runExplorerDeleteAction(deleteItemId, {
           currentFolder,
-          getItem: itemId => fs[itemId],
+          getItem: itemId => (Object.getOwnPropertyDescriptor(fs ?? {}, itemId)?.value),
           descendants,
           confirmDelete,
           deleteItem: (itemId, expectedItem) => deleteItem(itemId, { skipConfirm: true, expectedItem }),
@@ -950,7 +954,7 @@
       runExplorerNavigationAction(explorerNavigationAction(event.target), {
         currentFolder,
         rootId,
-        getItem: itemId => fs[itemId],
+        getItem: itemId => (Object.getOwnPropertyDescriptor(fs ?? {}, itemId)?.value),
         isDesktopRoot,
         getExpandedIds: expandedExplorerSet,
         saveExpandedIds: saveExpandedExplorerSet,
@@ -967,7 +971,7 @@
       runSidebarAction,
       isDesktopRoot,
       isExplorerRoot,
-      getItem: itemId => fs[itemId],
+      getItem: itemId => (Object.getOwnPropertyDescriptor(fs ?? {}, itemId)?.value),
       showItemMenu,
       getGridPosition: positionInFolderGrid,
       buildEmptyAreaMenu: local => explorerContextMenuEntries(buildExplorerEmptyAreaMenuEntries({
@@ -1016,7 +1020,7 @@
       importFiles: importNativeFiles,
       isFolderId: folderId => Boolean(
         folderId &&
-        (folderId === currentFolder || isDesktopRoot(folderId) || isExplorerRoot(folderId) || fs[folderId]?.type === "folder")
+        (folderId === currentFolder || isDesktopRoot(folderId) || isExplorerRoot(folderId) || (Object.getOwnPropertyDescriptor(fs ?? {}, folderId)?.value)?.type === "folder")
       )
     });
     draw();
@@ -1919,7 +1923,7 @@
       const bulkbar = $("[data-bulkbar]", root);
       if (bulkbar) bulkbar.classList.toggle("hidden", items.length < 2);
       const count = $("[data-selection-count]", root);
-      if (count) count.textContent = `${items.length} выбрано`;
+      if (count) count.textContent = selectionLabel(items.length);
       const preview = $("[data-preview]", root);
       if (preview) preview.innerHTML = renderPreviewHTML(items);
     };

@@ -115,7 +115,7 @@
     const normalized = normalizeObjectLinkEndpoint(endpoint);
     if (!normalized) return false;
     if (normalized.kind === "fs") {
-      return Boolean(state?.fs && typeof state.fs === "object" && state.fs[normalized.id]);
+      return Boolean(state?.fs && typeof state.fs === "object" && (Object.getOwnPropertyDescriptor(state.fs ?? {}, normalized.id)?.value));
     }
     return (Array.isArray(workspace?.events) ? workspace.events : []).some(event => event?.id === normalized.id);
   }

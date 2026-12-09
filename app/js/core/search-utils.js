@@ -158,8 +158,8 @@
     const isExplorerRoot = typeof options.isExplorerRoot === "function" ? options.isExplorerRoot : () => false;
     if (!item) return fallback;
     if (isDesktopRoot(item.parent)) return item.parent;
-    if (isExplorerRoot(item.parent)) return fs[item.parent]?.parent || fallback;
-    let current = fs[item.parent];
+    if (isExplorerRoot(item.parent)) return (Object.getOwnPropertyDescriptor(fs ?? {}, item.parent)?.value)?.parent || fallback;
+    let current = (Object.getOwnPropertyDescriptor(fs ?? {}, item.parent)?.value);
     const visited = new Set();
     while (current) {
       if (visited.has(current)) break;
@@ -167,8 +167,8 @@
       if (isDesktopRoot(current.id)) return current.id;
       if (isDesktopRoot(current.parent)) return current.parent;
       if (isExplorerRoot(current.id)) return current.parent || fallback;
-      if (isExplorerRoot(current.parent)) return fs[current.parent]?.parent || fallback;
-      current = fs[current.parent];
+      if (isExplorerRoot(current.parent)) return (Object.getOwnPropertyDescriptor(fs ?? {}, current.parent)?.value)?.parent || fallback;
+      current = (Object.getOwnPropertyDescriptor(fs ?? {}, current.parent)?.value);
     }
     return fallback;
   }
@@ -184,7 +184,7 @@
     while (current && current.parent && !isDesktopRoot(current.parent) && !isExplorerRoot(current.parent)) {
       if (visited.has(current)) break;
       visited.add(current);
-      const parent = fs[current.parent];
+      const parent = (Object.getOwnPropertyDescriptor(fs ?? {}, current.parent)?.value);
       if (!parent) break;
       parts.unshift(parent.name);
       current = parent;
@@ -628,9 +628,9 @@
     while (current) {
       if (!searchFsRecordVisible(current) || current.id === trashRoot || current.parent === trashRoot || (current === item && current.systemRole) || visited.has(current)) return false;
       visited.add(current);
-      if (typeof options.isDesktopRoot === "function" ? options.isDesktopRoot(current.parent) : current.parent === defaultDesktopId(options)) return !fs[current.parent] || searchFsRecordVisible(fs[current.parent]);
-      if (typeof options.isExplorerRoot === "function" && options.isExplorerRoot(current.parent)) return searchFsRecordVisible(fs[current.parent] || {});
-      current = fs[current.parent];
+      if (typeof options.isDesktopRoot === "function" ? options.isDesktopRoot(current.parent) : current.parent === defaultDesktopId(options)) return !(Object.getOwnPropertyDescriptor(fs ?? {}, current.parent)?.value) || searchFsRecordVisible((Object.getOwnPropertyDescriptor(fs ?? {}, current.parent)?.value));
+      if (typeof options.isExplorerRoot === "function" && options.isExplorerRoot(current.parent)) return searchFsRecordVisible((Object.getOwnPropertyDescriptor(fs ?? {}, current.parent)?.value) || {});
+      current = (Object.getOwnPropertyDescriptor(fs ?? {}, current.parent)?.value);
     }
     return false;
   }

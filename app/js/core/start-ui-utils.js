@@ -56,7 +56,7 @@
     const showAll = Boolean(options.showAll);
     return Object.entries(apps)
       .filter(([, app]) => app && !app.hidden)
-      .filter(([, app]) => !query || String(app.name || "").toLowerCase().includes(query))
+      .filter(([, app]) => !query || [app.name, window.ZETER_LOCALIZATION?.t(app.name)].some(name => String(name || "").toLowerCase().includes(query)))
       .filter(([, app]) => showAll || query || app.pinned);
   }
 
@@ -100,8 +100,8 @@
         button.className = "start-app";
         button.dataset.startApp = id;
         button.dataset.startPin = `app:${id}`;
-        button.title = app.name || "";
-        button.innerHTML = startAppButtonHTML({ icon: app.icon, name: app.name });
+        button.title = window.ZETER_LOCALIZATION?.t(app.name) || app.name || "";
+        button.innerHTML = startAppButtonHTML({ icon: app.icon, name: window.ZETER_LOCALIZATION?.t(app.name) ?? app.name });
         button.addEventListener("click", () => onOpenApp(id));
         button.addEventListener("contextmenu", event => onShowAppMenu(event, id));
         container.appendChild(button);
@@ -394,7 +394,7 @@
     }
 
     function setItemPinned(itemId, pinned) {
-      const item = getState().fs?.[itemId];
+      const item = (Object.getOwnPropertyDescriptor(getState().fs ?? {}, itemId)?.value);
       if (!canPinItem(item)) return false;
       item.pinnedInStart = Boolean(pinned);
       item.startPinnedAt = item.pinnedInStart ? (Number(item.startPinnedAt) || Date.now()) : 0;
@@ -408,7 +408,7 @@
     function showItemMenu(event, itemId) {
       event.preventDefault();
       event.stopPropagation();
-      const item = getState().fs?.[itemId];
+      const item = (Object.getOwnPropertyDescriptor(getState().fs ?? {}, itemId)?.value);
       if (!canPinItem(item)) return false;
       const entries = buildItemMenuEntries({ item, icon: itemIcon(item) }).map(entry => [entry.icon, entry.label, () => {
         if (entry.action.type === "open") {

@@ -52,11 +52,11 @@
     const isDesktopRoot = typeof options.isDesktopRoot === "function" ? options.isDesktopRoot : () => false;
     const isExplorerRoot = typeof options.isExplorerRoot === "function" ? options.isExplorerRoot : () => false;
     const parts = [];
-    let parent = fs[item.parent];
+    let parent = (Object.getOwnPropertyDescriptor(fs ?? {}, item.parent)?.value);
     while (parent && parent.type === "folder") {
       if (!parent.systemRole) parts.unshift(sanitizeName(parent.name, "Папка"));
       if (isDesktopRoot(parent.parent) || isExplorerRoot(parent.parent)) break;
-      parent = fs[parent.parent];
+      parent = (Object.getOwnPropertyDescriptor(fs ?? {}, parent.parent)?.value);
     }
     return parts;
   }
@@ -67,7 +67,7 @@
     const isDesktopRoot = typeof options.isDesktopRoot === "function" ? options.isDesktopRoot : () => false;
     const byData = desktops.find(desk => desk?.data?.explorerRootId === rootId);
     if (byData) return byData.id;
-    const root = fs[rootId];
+    const root = (Object.getOwnPropertyDescriptor(fs ?? {}, rootId)?.value);
     if (root?.systemRole === "explorerRoot" && isDesktopRoot(root.parent)) return root.parent;
     return null;
   }
@@ -111,7 +111,7 @@
       if (isDesktopRoot(parentId)) return parentId;
       if (isExplorerRoot(parentId)) return desktopIdByExplorerRoot(parentId, { desktops, fs, isDesktopRoot }) || fallbackDesktop;
 
-      const parent = fs[parentId];
+      const parent = (Object.getOwnPropertyDescriptor(fs ?? {}, parentId)?.value);
       if (!parent) break;
 
       const explicitParentDesktop = exportExplicitDesktopIdForItem(parent, { isDesktopRoot });
@@ -128,12 +128,12 @@
     const isExplorerRoot = typeof options.isExplorerRoot === "function" ? options.isExplorerRoot : () => false;
     const parts = [];
     const visited = new Set();
-    let parent = fs[item.parent];
+    let parent = (Object.getOwnPropertyDescriptor(fs ?? {}, item.parent)?.value);
     while (parent && !visited.has(parent.id)) {
       visited.add(parent.id);
       if (parent.type === "folder" && !parent.systemRole) parts.unshift(parent.name || "");
       if (isDesktopRoot(parent.parent) || isExplorerRoot(parent.parent)) break;
-      parent = fs[parent.parent];
+      parent = (Object.getOwnPropertyDescriptor(fs ?? {}, parent.parent)?.value);
     }
     return parts.join("/");
   }
@@ -568,7 +568,7 @@
     const cleanRichHtml = typeof options.cleanRichHtml === "function" ? options.cleanRichHtml : value => String(value || "");
     const getWindows = typeof options.getWindows === "function" ? options.getWindows : () => [];
     const getStickyCards = typeof options.getStickyCards === "function" ? options.getStickyCards : () => [];
-    const getItem = typeof options.getItem === "function" ? options.getItem : itemId => getState().fs?.[itemId];
+    const getItem = typeof options.getItem === "function" ? options.getItem : itemId => (Object.getOwnPropertyDescriptor(getState().fs ?? {}, itemId)?.value);
     const query = typeof options.query === "function" ? options.query : () => null;
     const saveState = typeof options.saveState === "function" ? options.saveState : () => {};
     const trashRoot = options.trashRoot || "trash";

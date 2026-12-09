@@ -28,7 +28,7 @@
 .calendar-app .calendar-tools :is(summary,button) { min-height:34px; padding:7px 10px; box-sizing:border-box; font-size:12px; }
 .calendar-app summary, .calendar-event-editor-app summary { cursor:pointer; }
 .calendar-app :is(.calendar-options,.calendar-category-manager,.calendar-category-creator) { position:relative; }
-.calendar-app :is(.calendar-options-body,.calendar-category-body,.calendar-category-create-body) { position:absolute; z-index:8; top:calc(100% + 5px); right:0; display:grid; gap:10px; box-sizing:border-box; width:290px; max-width:calc(100vw - 40px); max-height:320px; overflow:auto; padding:14px; border:1px solid var(--stroke-strong); border-radius:12px; background:var(--panel,#172238); box-shadow:0 12px 40px rgba(0,0,0,.4); }
+.calendar-app :is(.calendar-options-body,.calendar-category-body,.calendar-category-create-body) { position:absolute; z-index:8; top:calc(100% + 5px); inset-inline-end:0; display:grid; gap:10px; box-sizing:border-box; width:290px; max-width:calc(100vw - 40px); max-height:320px; overflow:auto; padding:14px; border:1px solid var(--stroke-strong); border-radius:12px; background:var(--panel,#172238); box-shadow:0 12px 40px rgba(0,0,0,.4); }
 .calendar-app :is(.calendar-options-body,.calendar-category-body,.calendar-category-create-body) p { margin:0; font-size:11px; line-height:1.5; }
 .calendar-app .calendar-category-body { max-height:none; overflow:visible; }
 .calendar-app:has(.calendar-category-manager[open]) { overflow-y:auto; }

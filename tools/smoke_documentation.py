@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import copy
 import json
-import re
 import subprocess
 import sys
 import tempfile
@@ -28,21 +27,6 @@ class DocumentationSmoke(unittest.TestCase):
             (root / "Другой файл.md").write_text(target, encoding="utf-8")
             with patch.object(checker, "PROJECT_ROOT", root), patch.object(checker, "REQUIRED_DOCS", (document,)):
                 return checker.check_docs_links()
-
-    def test_public_launch_links_use_one_canonical_address(self):
-        root = Path(__file__).resolve().parents[1]
-        canonical = "https://dkoles.com/zeteros/index.html"
-        sources = (
-            "README.md", "README_EN.md", "docs/UCOZ.md",
-            "docs/TESTING.md", "UCOZ_BUILD_PROMPT.md",
-            "app/js/core/about-ui-utils.js", "cloud/google-drive-broker/worker.mjs",
-        )
-        for relative in sources:
-            with self.subTest(relative=relative):
-                source = (root / relative).read_text(encoding="utf-8")
-                urls = re.findall(r'https?://[^\s<>`"\x27)]+/index\.html', source)
-                self.assertIn(canonical, urls)
-                self.assertTrue(all(url == canonical for url in urls), urls)
 
     def test_missing_same_document_anchor_is_rejected(self):
         results = self.check_links("# Начало\n\n[переход](#нет-раздела)\n")

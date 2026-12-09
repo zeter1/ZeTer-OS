@@ -1502,7 +1502,7 @@
     function renderManagedDocumentEditor(item, params, winId) {
       let session = documentSessions.get(item.id);
       if (!session) {
-        session = createManagedDocumentSession({ getItem: () => getState().fs[item.id], saveState, nativeStorageCall });
+        session = createManagedDocumentSession({ getItem: () => (Object.getOwnPropertyDescriptor(getState().fs ?? {}, item.id)?.value), saveState, nativeStorageCall });
         documentSessions.set(item.id, session);
       }
       if (!session.loaded) {
@@ -1531,9 +1531,9 @@
         save: async payload => {
           const saved = await session.save(payload, editorVersion);
           renderFileSurfaces();
-          refreshWindowTitle(winId, getState().fs[item.id]?.name || item.name);
+          refreshWindowTitle(winId, (Object.getOwnPropertyDescriptor(getState().fs ?? {}, item.id)?.value)?.name || item.name);
           const title = root.querySelector(".editor-title");
-          if (title && title.value === payload.title) title.value = getState().fs[item.id]?.name || payload.title;
+          if (title && title.value === payload.title) title.value = (Object.getOwnPropertyDescriptor(getState().fs ?? {}, item.id)?.value)?.name || payload.title;
           return saved;
         },
         createNew: () => openApp("editor", {}),
@@ -1591,7 +1591,7 @@
         itemId = createItem("text", "Новый документ.txt", getDesktopRoot(), 370, 160, { content: "", richContent: "" });
         params.itemId = itemId;
       }
-      const item = state.fs[itemId];
+      const item = (Object.getOwnPropertyDescriptor(state.fs ?? {}, itemId)?.value);
       if (item?.type === "managedFile" && (["doc", "docx"].includes(item.managedFile?.extension) || /\.docx?$/i.test(item.managedFile?.name || item.name))) return renderManagedDocumentEditor(item, params, winId);
       const root = createRichEditor({
         showContext,
@@ -1630,7 +1630,7 @@
         },
         openFolder: () => {
           const parent = item.parent || getDesktopRoot();
-          if (state.fs[parent]?.type === "folder") openApp("folder", { folderId: parent });
+          if ((Object.getOwnPropertyDescriptor(state.fs ?? {}, parent)?.value)?.type === "folder") openApp("folder", { folderId: parent });
           else toast("Файл на рабочем столе", "Этот файл находится прямо на рабочем столе.");
         },
         openExternalLink,
@@ -1649,7 +1649,7 @@
       const chain = [];
       let id = folderId;
       while (id && id !== root) {
-        const item = state.fs[id];
+        const item = (Object.getOwnPropertyDescriptor(state.fs ?? {}, id)?.value);
         if (!item) break;
         chain.unshift(item);
         id = item.parent;
@@ -1667,7 +1667,7 @@
       const workspaceRoot = getDesktopRoot();
       let currentFolder = params.folderId || workspaceRoot;
       if (currentFolder !== workspaceRoot) {
-        const folder = state.fs[currentFolder];
+        const folder = (Object.getOwnPropertyDescriptor(state.fs ?? {}, currentFolder)?.value);
         if (!folder || folder.type !== "folder" || !itemInWorkspace(folder, workspaceRoot)) currentFolder = workspaceRoot;
       }
       params.folderId = currentFolder;
@@ -1679,7 +1679,7 @@
       const navigate = folderId => {
         const target = folderId || workspaceRoot;
         if (target !== workspaceRoot) {
-          const folder = state.fs[target];
+          const folder = (Object.getOwnPropertyDescriptor(state.fs ?? {}, target)?.value);
           if (!folder || folder.type !== "folder" || !itemInWorkspace(folder, workspaceRoot)) return;
         }
         const record = getWindowRecord(winId);
@@ -1698,7 +1698,7 @@
           ? `${Object.values(state.fs).filter(child => child.parent === item.id && ["folder", "note", "managedFile", "shortcut"].includes(child.type)).length} элементов`
           : item.type === "managedFile" ? "Файл Windows · двойной клик" : item.type === "shortcut" ? "Ярлык · двойной клик" : (item.content || "").slice(0, 80),
         navigateFolder: navigate,
-        openNote: itemId => ["managedFile", "shortcut"].includes(state.fs[itemId]?.type) ? openItem(itemId) : openApp("editor", { itemId }),
+        openNote: itemId => ["managedFile", "shortcut"].includes((Object.getOwnPropertyDescriptor(state.fs ?? {}, itemId)?.value)?.type) ? openItem(itemId) : openApp("editor", { itemId }),
         showItemMenu,
         enableDrag: enableItemPointerDrag
       });
@@ -1706,7 +1706,7 @@
       bindNotes(root, {
         navigateFolder: navigate,
         parentFolder: () => {
-          const parent = state.fs[currentFolder]?.parent || workspaceRoot;
+          const parent = (Object.getOwnPropertyDescriptor(state.fs ?? {}, currentFolder)?.value)?.parent || workspaceRoot;
           return isDesktopRoot(parent) ? workspaceRoot : parent;
         },
         createNote: () => createItem("note", "Новая заметка", currentFolder, 60, 60, { content: "", richContent: "" }),
@@ -1728,7 +1728,7 @@
       const itemId = params.itemId || workspaceItems().find(item => item.type === "markdown")?.id ||
         createItem("markdown", "Новый Markdown.md", getDesktopRoot(), 80, 80, { content: "# Новый документ" });
       params.itemId = itemId;
-      const item = state.fs[itemId];
+      const item = (Object.getOwnPropertyDescriptor(state.fs ?? {}, itemId)?.value);
       return createMarkdownEditor({
         itemName: item.name,
         initialContent: item.content || "",

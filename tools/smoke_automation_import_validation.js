@@ -75,6 +75,9 @@ const stringValidatorSource = importSource.match(/^  function validateImportStri
 sandbox.BACKUP_IMPORT_MAX_TEXT_CHARS = sandbox.ZETER_OS_CONFIG.BACKUP_IMPORT_MAX_TEXT_CHARS;
 vm.runInContext(stringValidatorSource, sandbox);
 sandbox.ZETER_IMPORT_UTILS.validateImportString = sandbox.validateImportString;
+// Use the production security diagnostic formatter for archive rejection (LOC-043).
+const protectionPath = path.join(ROOT, "app", "js", "core", "security-protection-utils.js");
+vm.runInContext(fs.readFileSync(protectionPath, "utf8"), sandbox, { filename: protectionPath });
 vm.runInContext(fs.readFileSync(validatorPath, "utf8"), sandbox, { filename: validatorPath });
 
 const validator = sandbox.ZETER_STATE_IMPORT_VALIDATOR;
@@ -196,7 +199,7 @@ const archivedFixture = { fs: {}, settings: {}, archivedDesktops: [{ id: "archiv
 assert.doesNotThrow(() => validator.validateImportedStateForImport(archivedFixture));
 const badArchive = structuredClone(archivedFixture);
 badArchive.archivedDesktops[0].fs.note.managedPath = "Файлы ZeTer OS/../outside.txt";
-assert.throws(() => validator.validateImportedStateForImport(badArchive), /небезопасный путь вложения/);
+assert.throws(() => validator.validateImportedStateForImport(badArchive), error => /небезопасный путь вложения/.test(error.message) && error.zeterMessage?.key === "security.import.workspace.archive_managed_path" && JSON.stringify(error.zeterMessage.params) === JSON.stringify({label:{kind:"workspaceStructure",field:"archive_index",index:1}}));
 const badArchiveTask = structuredClone(archivedFixture);
 badArchiveTask.archivedDesktops[0].desktop.data.tasks = "broken";
 assert.throws(() => validator.validateImportedStateForImport(badArchiveTask), /ожидался массив/);

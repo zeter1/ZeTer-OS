@@ -46,7 +46,7 @@
     while (cursor && !seen.has(cursor)) {
       if (roots.has(cursor)) return roots.get(cursor);
       seen.add(cursor);
-      cursor = state.fs?.[cursor]?.parent;
+      cursor = (Object.getOwnPropertyDescriptor(state.fs ?? {}, cursor)?.value)?.parent;
     }
     return "";
   }
@@ -68,7 +68,7 @@
 
   function desktopFiles(state, id) {
     const ids = descendants(state, id, false), root = workspace(state, id).explorerRootId;
-    if (root && state.fs?.[root]) descendants(state, root).forEach(key => ids.add(key));
+    if (root && (Object.getOwnPropertyDescriptor(state.fs ?? {}, root)?.value)) descendants(state, root).forEach(key => ids.add(key));
     return ids;
   }
 
@@ -106,7 +106,7 @@
       safeId(ref?.id);
       const kind = ref.kind || ref.type;
       if (kind === "fs") {
-        if (!source.fs?.[ref.id]) {
+        if (!(Object.getOwnPropertyDescriptor(source.fs ?? {}, ref.id)?.value)) {
           if (allowMissingFile) return;
           throw new Error("Связанный файл в копии не найден. Выборочное восстановление отменено.");
         }
@@ -132,7 +132,7 @@
     let previous = "";
     while (previous !== `${fsIds.size}:${eventIds.size}`) {
       previous = `${fsIds.size}:${eventIds.size}`;
-      [...fsIds].forEach(id => scanAttachments(source.fs[id]));
+      [...fsIds].forEach(id => scanAttachments((Object.getOwnPropertyDescriptor(source.fs ?? {}, id)?.value)));
       array(data.events).filter(event => eventIds.has(event.id)).forEach(event => scanAttachments(event, true));
       array(data.objectLinks).forEach(link => {
         const a = endpoint(link, "a"), b = endpoint(link, "b");
@@ -141,7 +141,7 @@
       });
     }
     const files = {};
-    fsIds.forEach(id => { safeId(id); files[id] = detached(source.fs[id]); });
+    fsIds.forEach(id => { safeId(id); files[id] = detached((Object.getOwnPropertyDescriptor(source.fs ?? {}, id)?.value)); });
     const selectedData = choice.kind === "desktop" ? detached(data) : {
       taskProjects: detached(projects), tasks: detached(tasks),
       events: detached(array(data.events).filter(row => eventIds.has(row.id))),
@@ -354,7 +354,7 @@
           event.category = historical.get(identity);
         }
         array(event.attachments).forEach(ref => {
-          if ((ref.kind || ref.type) !== "fs" || source.fs?.[ref.id]) return;
+          if ((ref.kind || ref.type) !== "fs" || (Object.getOwnPropertyDescriptor(source.fs ?? {}, ref.id)?.value)) return;
           safeId(ref.id);
           const identity = `missing-file:${ref.id}`;
           if (!historical.has(identity)) historical.set(identity, allocate("history"));
@@ -377,8 +377,8 @@
 
     if (mode === "replace") {
       Object.keys(selection.files).forEach(id => {
-        if (state.fs[id] && ownerOf(state, id) !== choice.desktopId) throw new Error("Файл с таким ID уже принадлежит другому рабочему столу. Замена отменена.");
-        if (state.fs[id] && state.fs[id].type !== selection.files[id].type) throw new Error("Тип существующего файла или папки изменился. Выберите восстановление копией.");
+        if ((Object.getOwnPropertyDescriptor(state.fs ?? {}, id)?.value) && ownerOf(state, id) !== choice.desktopId) throw new Error("Файл с таким ID уже принадлежит другому рабочему столу. Замена отменена.");
+        if ((Object.getOwnPropertyDescriptor(state.fs ?? {}, id)?.value) && (Object.getOwnPropertyDescriptor(state.fs ?? {}, id)?.value).type !== selection.files[id].type) throw new Error("Тип существующего файла или папки изменился. Выберите восстановление копией.");
       });
       if (choice.kind !== "desktop") selection.data.tasks.forEach(task => {
         const existing = array(workspace(state, targetDesktopId).tasks).find(row => row.id === task.id);
@@ -397,7 +397,7 @@
         const old = desktopFiles(state, targetDesktopId);
         protectDesktopRemoval(state, targetDesktopId, old);
         old.forEach(id => {
-          if (!has(selection.files, id)) changes.push({ kind: "item", label: state.fs[id].name || id, action: "remove" });
+          if (!has(selection.files, id)) changes.push({ kind: "item", label: (Object.getOwnPropertyDescriptor(state.fs ?? {}, id)?.value).name || id, action: "remove" });
           delete state.fs[id];
         });
         const oldData = workspace(state, targetDesktopId);
@@ -433,7 +433,7 @@
       const exists = has(state.fs, id);
       if (mode === "copy") item.name = restoredName(item.name, Object.values(state.fs).filter(row => row.parent === item.parent).map(row => row.name));
       // A missing original parent is restored at the desktop root; never attach to another desktop.
-      if (mode === "replace" && !has(selection.files, item.parent) && item.parent !== targetDesktopId && (!state.fs[item.parent] || ownerOf(state, item.parent) !== targetDesktopId)) item.parent = targetDesktopId;
+      if (mode === "replace" && !has(selection.files, item.parent) && item.parent !== targetDesktopId && (!(Object.getOwnPropertyDescriptor(state.fs ?? {}, item.parent)?.value) || ownerOf(state, item.parent) !== targetDesktopId)) item.parent = targetDesktopId;
       state.fs[id] = item;
       changes.push({ kind: "item", label: item.name || id, action: exists ? "update" : "add" });
     });

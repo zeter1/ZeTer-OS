@@ -322,7 +322,7 @@
 
   function findManagedFileLocation(state = {}, fileId = "", options = {}) {
     const allItems = Object.values(state.fs || {});
-    const preferred = options.itemId ? state.fs?.[options.itemId] : null;
+    const preferred = options.itemId ? (Object.getOwnPropertyDescriptor(state.fs ?? {}, options.itemId)?.value) : null;
     const items = preferred ? [preferred, ...allItems.filter(item => item !== preferred)] : allItems;
     for (const item of items) {
       const itemFiles = Array.isArray(item?.managedFiles) ? item.managedFiles : [];
@@ -376,7 +376,7 @@
       const visited = new Set();
       while (currentId && !rootId && !visited.has(currentId)) {
         visited.add(currentId);
-        const current = state.fs?.[currentId];
+        const current = (Object.getOwnPropertyDescriptor(state.fs ?? {}, currentId)?.value);
         if (!current) break;
         if (current.type === "folder" && current.systemRole !== "explorerRoot") trail.unshift(current.name || "Папка");
         if (isDesktopRoot(current.parent)) rootId = current.parent;
@@ -391,7 +391,7 @@
 
     function directoryParts(target) {
       const state = getState();
-      const host = target.itemId ? state.fs?.[target.itemId] : null;
+      const host = target.itemId ? (Object.getOwnPropertyDescriptor(state.fs ?? {}, target.itemId)?.value) : null;
       const parentId = target.kind === "folder" ? target.parentId : host?.parent || getDesktopRoot();
       const { rootId, trail } = rootAndTrail(parentId);
       const parts = [desktopName(rootId) || "Рабочий стол", "Рабочий стол", ...trail];
@@ -420,7 +420,7 @@
       }
       const card = element.closest("[data-item-id]");
       if (card) {
-        const item = state.fs?.[card.dataset.itemId];
+        const item = (Object.getOwnPropertyDescriptor(state.fs ?? {}, card.dataset.itemId)?.value);
         if (item?.type === "folder") return { kind: "folder", parentId: item.id, element: card };
         if (["note", "text"].includes(item?.type)) return { kind: "inline", itemId: item.id, element: null, hostRoot: card };
         if (item?.type === "table") return { kind: "table", itemId: item.id, row: NaN, col: NaN, element: card };
@@ -527,7 +527,7 @@
     }
 
     function insertInlineMarker(target, file, x, y) {
-      const item = getState().fs?.[target.itemId];
+      const item = (Object.getOwnPropertyDescriptor(getState().fs ?? {}, target.itemId)?.value);
       if (!item) return false;
       const element = target.element;
       if (!element?.ownerDocument || element.getAttribute?.("contenteditable") === null) {
@@ -589,7 +589,7 @@
 
     function placeManagedFile(target, managedFile, x, y) {
       const state = getState();
-      const item = state.fs?.[target.itemId];
+      const item = (Object.getOwnPropertyDescriptor(state.fs ?? {}, target.itemId)?.value);
       if (!item) throw new Error("Элемент ZeTer OS для вложения больше не существует.");
       if (target.kind === "table") {
         const table = item.table;
@@ -640,7 +640,7 @@
     function restoreStateItems(snapshots = new Map()) {
       const state = getState();
       snapshots.forEach((snapshot, itemId) => {
-        if (snapshot) state.fs[itemId] = snapshot;
+        if (snapshot) Object.defineProperty(state.fs, itemId, { value: snapshot, enumerable: true, writable: true, configurable: true });
         else delete state.fs[itemId];
       });
     }
@@ -666,7 +666,7 @@
     }
 
     function locationForDragSource(source = {}) {
-      const item = getState().fs?.[source.itemId];
+      const item = (Object.getOwnPropertyDescriptor(getState().fs ?? {}, source.itemId)?.value);
       if (!item) return null;
       if (source.kind === "inline") {
         const files = Array.isArray(item.managedFiles) ? item.managedFiles : [];
@@ -694,7 +694,7 @@
       const state = getState();
       const snapshots = new Map();
       snapshots.set(location.item.id, cloneStateItem(location.item));
-      if (target.itemId && target.itemId !== location.item.id) snapshots.set(target.itemId, cloneStateItem(state.fs?.[target.itemId]));
+      if (target.itemId && target.itemId !== location.item.id) snapshots.set(target.itemId, cloneStateItem((Object.getOwnPropertyDescriptor(state.fs ?? {}, target.itemId)?.value)));
       const sourceRoot = activeManagedDrag?.source?.fileId === transfer.source.fileId && activeManagedDrag?.source?.itemId === transfer.source.itemId
         ? activeManagedDrag.hostRoot
         : liveHostRootForItem(location.item.id);
@@ -730,7 +730,7 @@
 
     function moveManagedFileAtPoint(itemId, x, y) {
       const state = getState();
-      const item = state.fs?.[itemId];
+      const item = (Object.getOwnPropertyDescriptor(state.fs ?? {}, itemId)?.value);
       const managedFile = ["managedFile", "shortcut"].includes(item?.type) ? normalizeManagedFile(item.managedFile) : null;
       const target = resolveTarget(documentRef.elementFromPoint?.(x, y));
       if (!managedFile || !target || !["inline", "table"].includes(target.kind)) return false;
@@ -738,8 +738,8 @@
       Promise.resolve().then(() => {
         syncOpenEditors();
         snapshots = new Map([
-          [itemId, cloneStateItem(state.fs?.[itemId])],
-          [target.itemId, cloneStateItem(state.fs?.[target.itemId])]
+          [itemId, cloneStateItem((Object.getOwnPropertyDescriptor(state.fs ?? {}, itemId)?.value))],
+          [target.itemId, cloneStateItem((Object.getOwnPropertyDescriptor(state.fs ?? {}, target.itemId)?.value))]
         ]);
         const placement = placeManagedFile(target, managedFile, x, y);
         cleanupRemovedItemReferences([itemId]);
@@ -762,7 +762,7 @@
     }
 
     function markManagedFileTarget(itemId, x, y) {
-      const item = getState().fs?.[itemId];
+      const item = (Object.getOwnPropertyDescriptor(getState().fs ?? {}, itemId)?.value);
       const target = ["managedFile", "shortcut"].includes(item?.type) ? resolveTarget(documentRef.elementFromPoint?.(x, y)) : null;
       if (!target || !["inline", "table"].includes(target.kind)) {
         clearMark();
@@ -832,7 +832,7 @@
       const state = getState();
       const tableRoot = element?.closest?.(".table-app[data-managed-file-item-id]");
       if (tableRoot) {
-        const item = state.fs?.[tableRoot.dataset.managedFileItemId];
+        const item = (Object.getOwnPropertyDescriptor(state.fs ?? {}, tableRoot.dataset.managedFileItemId)?.value);
         const pages = Array.isArray(item?.table?.pages) ? item.table.pages : [];
         const page = pages[Math.max(0, Math.min(Number(item?.table?.activePage) || 0, pages.length - 1))] || null;
         return { itemId: item?.id || "", page, hostRoot: tableRoot };
@@ -948,7 +948,7 @@
         return location ? normalizeManagedFile(location.files[location.index]) : null;
       }
       const itemElement = element?.closest?.("[data-item-id]");
-      const item = itemElement ? getState().fs?.[itemElement.dataset.itemId] : null;
+      const item = itemElement ? (Object.getOwnPropertyDescriptor(getState().fs ?? {}, itemElement.dataset.itemId)?.value) : null;
       return ["managedFile", "shortcut"].includes(item?.type) ? normalizeManagedFile(item.managedFile) : null;
     }
 

@@ -123,7 +123,7 @@
   function savedExplorerTabStateForFolder(target = {}, folderId, rootId = "", options = {}) {
     const fs = target?.fs || {};
     const anchorId = normalizeExplorerAnchorId(folderId, rootId, {}, options);
-    const holder = fs[anchorId];
+    const holder = (Object.getOwnPropertyDescriptor(fs ?? {}, anchorId)?.value);
     const saved = Array.isArray(holder?.explorerTabs) ? holder.explorerTabs : [];
     const savedLinks = holder?.explorerTabLinks && typeof holder.explorerTabLinks === "object" && !Array.isArray(holder.explorerTabLinks)
       ? holder.explorerTabLinks
@@ -160,7 +160,7 @@
   }
 
   function explorerLastFolderForSession(target = {}, folderId, rootId = "", params = {}, options = {}) {
-    const holder = target?.fs?.[folderId];
+    const holder = (Object.getOwnPropertyDescriptor(target?.fs ?? {}, folderId)?.value);
     const lastId = holder?.explorerLastFolderId;
     if (!lastId || isExplorerBlankTab(lastId) || isExplorerFolderTab(lastId)) return null;
     const safeId = normalizeFolderId(lastId, rootId, params, options);
@@ -191,7 +191,7 @@
       rootId,
       options
     );
-    const holder = target?.fs?.[sessionId];
+    const holder = (Object.getOwnPropertyDescriptor(target?.fs ?? {}, sessionId)?.value);
     if (!holder || holder.type !== "folder" || !activeFolderId || isExplorerBlankTab(activeFolderId)) return;
     holder.explorerLastFolderId = activeFolderId;
     holder.explorerLastActiveTabId = params.activeTabId || activeFolderId;
@@ -230,7 +230,7 @@
       const savedState = savedExplorerTabStateForFolder(target, sessionRootId, rootId, options);
       params.explorerTabs = savedState.tabs;
       params.explorerTabLinks = savedState.links;
-      const holder = target?.fs?.[sessionRootId];
+      const holder = (Object.getOwnPropertyDescriptor(target?.fs ?? {}, sessionRootId)?.value);
       const savedActive = holder?.explorerActiveTabId;
       const lastFolder = explorerLastFolderForSession(target, sessionRootId, rootId, params, options);
       wantedActive = explorerTabIsUsable(savedActive, rootId, params, options)
@@ -270,7 +270,7 @@
       if (!used.has(key)) delete params.explorerTabLinks[key];
     });
     params.explorerTabs = ordered;
-    const holder = target?.fs?.[anchorId];
+    const holder = (Object.getOwnPropertyDescriptor(target?.fs ?? {}, anchorId)?.value);
     if (holder && holder.type === "folder") {
       holder.explorerTabs = ordered;
       holder.explorerTabLinks = { ...params.explorerTabLinks };

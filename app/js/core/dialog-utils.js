@@ -1,6 +1,8 @@
 (() => {
   "use strict";
 
+  const label = (key, fallback) => window.ZETER_LOCALIZATION?.t(key) ?? fallback;
+
   function createDialogs(doc = document) {
     let active = null;
 
@@ -29,6 +31,7 @@
         const submit = dialog.querySelector("[data-dialog-submit]");
         dialog.querySelector("h2").textContent = title;
         dialog.querySelector("p").textContent = String(message ?? "");
+        cancel.textContent = label("Отмена", "Отмена");
         cancel.hidden = notice;
         submit.textContent = action;
         dialog.toggleAttribute("data-danger", danger);
@@ -68,14 +71,14 @@
     return Object.freeze({
       confirm(message, options = {}) {
         const danger = /^Удалить|^Очистить/u.test(message);
-        const action = message.startsWith("Удалить") ? "Удалить" : message.startsWith("Очистить") ? "Очистить" : "Продолжить";
-        return show(message, { title: danger ? "Подтверждение удаления" : "Подтвердите действие", action, danger, ...options });
+        const action = message.startsWith("Удалить") ? label("Удалить", "Удалить") : message.startsWith("Очистить") ? label("Очистить", "Очистить") : label("Продолжить", "Продолжить");
+        return show(message, { title: danger ? label("dialog.delete_confirmation", "Подтверждение удаления") : label("dialog.confirm_action", "Подтвердите действие"), action, danger, ...options });
       },
       prompt(message, defaultValue = "", options = {}) {
-        return show(message, { title: "Введите значение", action: "Сохранить", defaultValue, ...options });
+        return show(message, { title: label("dialog.enter_value", "Введите значение"), action: label("Сохранить", "Сохранить"), defaultValue, ...options });
       },
       alert(message, options = {}) {
-        return show(message, { title: "Сообщение ZeTer OS", action: "Закрыть", notice: true, ...options });
+        return show(message, { title: label("dialog.message", "Сообщение ZeTer OS"), action: label("Закрыть", "Закрыть"), notice: true, ...options });
       }
     });
   }

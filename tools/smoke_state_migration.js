@@ -198,6 +198,93 @@ function smokeInstalledUpdateNotifications() {
   assert.deepEqual(Array.from(imported, item => item.id), expected, "import/shared normalization must also remove installed offers");
 }
 smokeInstalledUpdateNotifications();
+function smokeOwnStatePublicationAndFsIds() {
+  sandbox.__securityMigrate = migrate;
+  ["localization-utils.js", "rich-text-utils.js", "import-utils.js", "state-import-validator.js", "security-restore-utils.js", "readable-export-utils.js", "explorer-utils.js"].forEach(loadCore);
+  const result = JSON.parse(vm.runInContext(`JSON.stringify((() => {
+    const m = ZETER_STATE_MAINTENANCE_UTILS;
+    const d = ZETER_DELETION_UTILS;
+    const w = ZETER_WORKSPACE_UTILS;
+    const a = ZETER_AUTOMATION_UTILS;
+    const l = ZETER_OBJECT_LINK_UTILS;
+    const e = ZETER_EXPLORER_UTILS;
+    const s = ZETER_SECURITY_UTILS;
+    let count = 0;
+    const check = (v, message) => { if (!v) throw new Error(message); count++; };
+    const ids = ["__proto__", "constructor", "toString", "hasOwnProperty", "valueOf", "isPrototypeOf"];
+    const input = JSON.parse('{"fs":{},"settings":{},"__proto__":{"syntheticMarker":"fixture"},"constructor":{"keep":true},"future":"literal"}');
+    ZETER_STATE_IMPORT_VALIDATOR.validateImportedStateForImport(input);
+    const target = ZETER_INITIAL_STATE_UTILS.defaultState();
+    const before = Object.getPrototypeOf(target);
+    const stale = { stale: true };
+    Object.assign(target, stale);
+    const candidate = __securityMigrate(input);
+    check(m.replaceStateContents(target, candidate) === target, "identity");
+    check(Object.getPrototypeOf(target) === before, "root prototype");
+    check(target.syntheticMarker === undefined, "no inherited marker");
+    check(Object.hasOwn(target, "__proto__") && target.__proto__.syntheticMarker === "fixture", "own proto key preserved");
+    check(Object.hasOwn(target, "constructor") && target.constructor.keep, "own constructor preserved");
+    check(!Object.hasOwn(target, "stale") && target.future === "literal", "exact replacement");
+    const roundtrip = JSON.parse(JSON.stringify(target));
+    check(Object.hasOwn(roundtrip, "__proto__"), "serialized proto key");
+    m.replaceStateContents(target, roundtrip);
+    check(Object.getPrototypeOf(target) === before && target.syntheticMarker === undefined, "round trip publication");
+    const serialized = JSON.stringify(target);
+    let getter = 0;
+    const accessor = Object.defineProperty({}, "bad", { enumerable: true, get() { getter++; return 1; } });
+    try { m.replaceStateContents(target, accessor); throw new Error("accepted accessor"); }
+    catch (error) { check(error instanceof TypeError, "accessor rejection"); }
+    check(getter === 0 && JSON.stringify(target) === serialized, "rejected before mutation");
+    m.replaceStateContents(target, target);
+    check(JSON.stringify(target) === serialized, "self publication");
+    const inherited = Object.create({ inheritedId: { id: "inheritedId", type: "folder", name: "fixture" } });
+    const allMissing = [...ids, "inheritedId", "missing"];
+    const absent = { fs: inherited };
+    check(m.expandItemIdsInTarget(absent, allMissing).size === 0, "missing expansion");
+    check(d.activeItemIdsForPermanentDelete(absent, allMissing).length === 0, "missing deletion");
+    check(d.permanentlyRemoveItemsFromTarget(absent, allMissing).count === 0, "missing permanent deletion");
+    for (const id of allMissing) {
+      check(e.explorerSingleMovePlanForFs(inherited, id, "missing").reason === "missing-item", "missing move " + id);
+      check(a.findBrokenAutomationReferences({id:"rule",name:"fixture",type:"file_added",folderId:id,action:{type:"notify"}}, absent, {}).length > 0, "missing automation " + id);
+      const links = [{ id:"link", a:{kind:"fs",id}, b:{kind:"event",id:"event"} }];
+      check(l.pruneBrokenObjectLinks(links, absent, {events:[{id:"event"}]}).length === 0, "missing link " + id);
+      let ensured = 0;
+      const ws = w.normalizeWorkspaceData({explorerRootId:id}, {}, {state:absent,desktopId:"desktop",ensureWorkspaceExplorerRoot:()=>{ensured++;return "new-root";}});
+      check(ws.explorerRootId === "new-root" && ensured === 1, "missing root " + id);
+    }
+    const files = Object.fromEntries(ids.map(id => [id, {id,type:"folder",name:"fixture "+id,parent:"desktop"}]));
+    files.child = {id:"child",type:"note",name:"fixture child",parent:"__proto__"};
+    const existing = __securityMigrate(JSON.parse(JSON.stringify({fs:files,settings:{}})));
+    check(ids.every(id => Object.hasOwn(existing.fs,id)), "migrated special ids");
+    check(Object.getPrototypeOf(existing.fs) === Object.prototype, "fs prototype unchanged");
+    check(m.expandItemIdsInTarget(existing,ids).size === ids.length+1, "own descendants");
+    check(d.activeItemIdsForPermanentDelete(existing,ids).length === ids.length, "own deletions");
+    for (const id of ids) {
+      const links = [{id:"link",a:{kind:"fs",id},b:{kind:"event",id:"event"}}];
+      check(l.pruneBrokenObjectLinks(links,existing,{events:[{id:"event"}]}).length === 1, "own link "+id);
+      check(a.findBrokenAutomationReferences({id:"rule",name:"fixture",type:"file_added",folderId:id,action:{type:"notify"}},existing,{}).length === 0, "own automation "+id);
+      check(w.normalizeWorkspaceData({explorerRootId:id},{},{state:existing,desktopId:"desktop",ensureWorkspaceExplorerRoot:()=>{throw new Error("own root replaced");}}).explorerRootId === id, "own root "+id);
+    }
+    const del = d.permanentlyRemoveItemsFromTarget(existing,["__proto__"],{expandItemIdsInTarget:m.expandItemIdsInTarget});
+    check(del.count === 2 && !Object.hasOwn(existing.fs,"__proto__") && !Object.hasOwn(existing.fs,"child") && Object.hasOwn(existing.fs,"constructor"), "delete own proto and descendants only");
+    check(m.expandItemIdsInTarget(existing,["__proto__"]).size === 0,"deleted ID must not resolve inherited prototype");
+    const broken = { fs:{child:{id:"child",type:"note",name:"fixture",parent:"constructor"}} };
+    check(s.validateSecurityFileSystem(broken.fs).some(p=>p.code==="fs-bad-parent"), "integrity missing parent");
+    s.repairSafeSecurityState(broken);
+    check(broken.fs.child.parent==="desktop","repair missing inherited parent");
+    const archiveState = {fs:files,desktops:[{id:"desktop",data:w.workspaceDefaults()}]};
+    const archive = w.desktopBackupSnapshot(archiveState,"desktop");
+    check(ids.every(id=>Object.hasOwn(JSON.parse(JSON.stringify(archive)).fs,id)), "archive special ids roundtrip");
+    check(Object.prototype.syntheticMarker === undefined && !Object.hasOwn(Object.prototype,"pinnedInStart"), "global prototype unchanged");
+    return {count};
+  })())`, sandbox));
+  delete sandbox.__securityMigrate;
+  assert.equal((fs.readFileSync(APP_PATH, "utf8").match(/replaceStateContents\(state, \w+\);/g) || []).length, 7);
+  assert.ok(!/Object\.assign\(state,/.test(fs.readFileSync(APP_PATH, "utf8")));
+  console.log("own state publication / FS ID smoke:", result.count, "assertions; seven production publication paths");
+}
+smokeOwnStatePublicationAndFsIds();
+
 
 const defaults = migrate(sandbox.ZETER_INITIAL_STATE_UTILS.defaultState());
 async function smokeCreateDesktop() {
