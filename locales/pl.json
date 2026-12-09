@@ -1540,5 +1540,6 @@
   "security.import.calendar.event.excluded_dates": "{label}: nieprawidłowe wyjątki powtarzania.",
   "security.import.calendar.event.attachments_invalid": "{label}: nieprawidłowa lista załączników wydarzenia.",
   "security.import.calendar.event.attachment_invalid": "{label}: nieprawidłowy załącznik wydarzenia.",
-  "security.import.calendar.event.category_invalid": "{label}: nieprawidłowa kategoria wydarzenia nr {index}."
+  "security.import.calendar.event.category_invalid": "{label}: nieprawidłowa kategoria wydarzenia nr {index}.",
+  "security.local_payload_missing": "Plik niedostępny"
 }

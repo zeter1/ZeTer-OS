@@ -670,12 +670,8 @@
   });
 
   let securityRecoveryController = null;
-  let googleDriveBackupController = null;
-  let googleDriveSyncController = null;
-  let driveIncomingUiController = null;
   const securityRuntimeController = createSecurityRuntimeController({
     getRecoveryController: () => securityRecoveryController,
-    getDriveController: () => googleDriveBackupController,
     isMutationBlocked: () => recoveryApplying,
     getState: () => state,
     currentWorkspace,
@@ -1533,7 +1529,6 @@
       if (result?.skipped || result?.saved === false) {
         throw new Error("Хранилище ещё не готово к записи.");
       }
-      googleDriveSyncController?.requestSync?.();
       return result;
     }).finally(() => { searchRevision += 1; });
     savePromise.catch(() => {});
@@ -1541,7 +1536,7 @@
   }
 
   function persistSearchAwareTransaction(operation) {
-    return primaryStateSaveQueue.transaction(operation).then(result=>{googleDriveSyncController?.requestSync?.();return result;}).finally(() => { searchRevision += 1; });
+    return primaryStateSaveQueue.transaction(operation).finally(() => { searchRevision += 1; });
   }
 
   function persistSearchPreferences(ownerState, ownerSettings) {
@@ -3682,7 +3677,6 @@
     getFilter: () => ui.notificationFilter,
     setFilter: filter => { ui.notificationFilter = filter; },
     getNotifications: deskNotifications,
-    getIncoming: () => driveIncomingUiController?.getIncoming(),
     setNotifications: setDeskNotifications,
     getCurrentDesktopId: getDesktopRoot,
     getWorkspaceForDesktop: workspaceDataForDesktopId,
@@ -3705,14 +3699,6 @@
     void systemNotificationController.send(notification, options);
     return notification;
   }
-
-  driveIncomingUiController = notificationUiUtils.createDriveIncomingController({
-    document,
-    acceptIncoming: key => googleDriveSyncController?.acceptIncoming(key),
-    deferIncoming: key => googleDriveSyncController?.deferIncoming(key),
-    onChange: renderNotifications,
-    onError: error => toast("Новые данные не загружены", error?.message || "Повторите загрузку из центра уведомлений.")
-  });
 
   function automationStateForCurrentWorkspace() {
     const root = getDesktopRoot();

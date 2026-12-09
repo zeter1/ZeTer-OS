@@ -574,7 +574,6 @@ ${nativeMode ? securityActionButtonHTML("data-security-readable-folder", "ðŸ—‚ï¸
       setProtectionProfile = async () => {},
       exportDiagnosticReport = async () => {},
       recoveryController = null,
-      driveController = null
     } = integration;
     if (!document?.createElement) throw new Error("Security center requires a document.");
     const root = document.createElement("div");
@@ -599,7 +598,6 @@ ${nativeMode ? securityActionButtonHTML("data-security-readable-folder", "ðŸ—‚ï¸
       root.setAttribute("aria-busy", String(busy || statusLoading));
       for (const button of root.querySelectorAll("button:not([data-security-view])")) button.disabled = busy || (button.dataset.recoveryAction === "configure" && !root.dataset.vaultInitialized);
       for (const input of root.querySelectorAll(".security-vault-settings input")) input.disabled = busy || !root.dataset.vaultInitialized;
-      // No Google Drive panel to refresh while changing buttons.
     };
 
     // Deadlines apply only to read-only presentation work. An unresolved native
@@ -1610,7 +1608,6 @@ ${nativeMode ? securityActionButtonHTML("data-security-readable-folder", "ðŸ—‚ï¸
         setProtectionProfile,
         exportDiagnosticReport,
         recoveryController: options.getRecoveryController?.() || null,
-        driveController: options.getDriveController?.() || null
       });
       scheduleProtectionCheck();
       return app;

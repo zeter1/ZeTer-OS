@@ -1540,5 +1540,6 @@
   "security.import.calendar.event.excluded_dates": "{label}: neplatné výjimky z opakování.",
   "security.import.calendar.event.attachments_invalid": "{label}: neplatný seznam příloh události.",
   "security.import.calendar.event.attachment_invalid": "{label}: neplatná příloha události.",
-  "security.import.calendar.event.category_invalid": "{label}: neplatná kategorie události č. {index}."
+  "security.import.calendar.event.category_invalid": "{label}: neplatná kategorie události č. {index}.",
+  "security.local_payload_missing": "Soubor není dostupný"
 }

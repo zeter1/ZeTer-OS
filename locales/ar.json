@@ -1542,5 +1542,6 @@
   "security.import.calendar.event.excluded_dates": "{label}: استثناءات التكرار غير صالحة.",
   "security.import.calendar.event.attachments_invalid": "{label}: قائمة مرفقات الحدث غير صالحة.",
   "security.import.calendar.event.attachment_invalid": "{label}: مرفق الحدث غير صالح.",
-  "security.import.calendar.event.category_invalid": "{label}: فئة الحدث رقم {index} غير صالحة."
+  "security.import.calendar.event.category_invalid": "{label}: فئة الحدث رقم {index} غير صالحة.",
+  "security.local_payload_missing": "الملف غير متاح"
 }

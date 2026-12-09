@@ -1537,5 +1537,6 @@
   "security.import.calendar.event.excluded_dates": "{label}：繰り返しの除外日が無効です。",
   "security.import.calendar.event.attachments_invalid": "{label}：イベントの添付ファイル一覧が無効です。",
   "security.import.calendar.event.attachment_invalid": "{label}：イベントの添付ファイルが無効です。",
-  "security.import.calendar.event.category_invalid": "{label}：イベント #{index} のカテゴリが無効です。"
+  "security.import.calendar.event.category_invalid": "{label}：イベント #{index} のカテゴリが無効です。",
+  "security.local_payload_missing": "ファイルを利用できません"
 }

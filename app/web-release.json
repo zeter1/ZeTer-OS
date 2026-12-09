@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "runtime": 1,
-  "version": "4.0.160",
-  "build": "972d485a21403a60d720c2e75743d3942804b9c9b5534d4480b98d3dd563dc97",
+  "version": "4.0.161",
+  "build": "dadca1fb4ad4041d1e30ade70837f7263263ff6e9beb02034f58244fed551174",
   "files": [
     {
       "path": "assets/1.png",
@@ -76,8 +76,8 @@
     },
     {
       "path": "css/10-shell.css",
-      "size": 41728,
-      "sha256": "74a9a8a35cfb87fdb75e5db3477dc086c75cdf0159312f99b8025ede59f5272b"
+      "size": 40421,
+      "sha256": "e1c2072145e97b5b867cded30ca65deedac3d55bbf6b45dcd39451d5e885ba0b"
     },
     {
       "path": "css/20-windows.css",
@@ -196,13 +196,13 @@
     },
     {
       "path": "index.html",
-      "size": 22164,
-      "sha256": "32be3f311b2004731ae998b90d2bd5dd976df99daacf21ccac381462fa254526"
+      "size": 22071,
+      "sha256": "36f496b5b90b444c74c6f4b2f917a389c64ba59d4540292ccd5af7495d38ffec"
     },
     {
       "path": "js/app.js",
-      "size": 224796,
-      "sha256": "1400fa44d622df24e36913d19a00c9c2c18703740ced617f12f635b928b46232"
+      "size": 223962,
+      "sha256": "84b2199f5897fee02dee4163e27dc129e7c1ee517f1f735b22b78648ee5b6296"
     },
     {
       "path": "js/core/about-ui-utils.js",
@@ -271,8 +271,8 @@
     },
     {
       "path": "js/core/cloud-payload-utils.js",
-      "size": 6597,
-      "sha256": "60befca86fa626fcef37f5e954f59a9f6c31e3f7e2f29bb4eac5eba3c4dd7840"
+      "size": 6636,
+      "sha256": "283494a23f8afd556cc30828425fef2469e3a7c45d8c9b1086cd1d8ad8ce6ea7"
     },
     {
       "path": "js/core/config.js",
@@ -385,11 +385,6 @@
       "sha256": "e28c3ca950998aa7d1d81f1e71912b06bf275e8ddc5f65c1f724adb6a2ca51e5"
     },
     {
-      "path": "js/core/google-drive-sync-utils.js",
-      "size": 35956,
-      "sha256": "7b36cdb00fe1566f8ab017565bb04f3cc27df9a144695d0f947548cb6768dc7b"
-    },
-    {
       "path": "js/core/help-content.js",
       "size": 206168,
       "sha256": "267f0f715222bc98971463e6a6a8af98d601ec6eeaafdd8f49c7b26f1792586d"
@@ -436,13 +431,13 @@
     },
     {
       "path": "js/core/localization-utils.js",
-      "size": 1565680,
-      "sha256": "97c2d246521e3ca876e2c7fc84945181c64785614843af6ca4a11e42b0be2464"
+      "size": 1566340,
+      "sha256": "dd10c4de4891fce409ff80d2b57f8759c8498549f8283dcd6954436e40b07cae"
     },
     {
       "path": "js/core/managed-file-utils.js",
-      "size": 56365,
-      "sha256": "cf2d5228dd13bc1f690c54d8429e0dc87f92c8ecbc27ef445df7efb1165b5832"
+      "size": 56404,
+      "sha256": "9852824d133ee779ad0b3903a745f9a5b52edc9096f631a5d2c095f6954e3be3"
     },
     {
       "path": "js/core/markdown-utils.js",
@@ -461,8 +456,8 @@
     },
     {
       "path": "js/core/notification-ui-utils.js",
-      "size": 21537,
-      "sha256": "958662fd6ddec4746dbc59fa4b4569910914e14273ed052bc3862444cb6211c1"
+      "size": 16952,
+      "sha256": "fbd4ae69b5896763ee34202fb5a7d11dd986f901f58454be4d1f975338517324"
     },
     {
       "path": "js/core/notification-utils.js",
@@ -546,8 +541,8 @@
     },
     {
       "path": "js/core/security-recovery-utils.js",
-      "size": 30164,
-      "sha256": "33b73978e7436a6e677731a659a93150c0af565323846afb0c2c6064edf7162b"
+      "size": 29728,
+      "sha256": "b63724224c3dff95794940279e7c1fb9528669f059474cb57593c6f849c7b9b5"
     },
     {
       "path": "js/core/security-restore-utils.js",
@@ -556,8 +551,8 @@
     },
     {
       "path": "js/core/security-ui-utils.js",
-      "size": 122829,
-      "sha256": "60e18b8af6466300dc31ee9c06cff381cf775cc1b01be1cbf3624885aebc8b2c"
+      "size": 122667,
+      "sha256": "23d94d622d7a7017bc44ccd08b87192a40f91e1986a0272f839c2cb8c074bc9c"
     },
     {
       "path": "js/core/security-utils.js",
@@ -692,7 +687,7 @@
     {
       "path": "js/core/version.js",
       "size": 37,
-      "sha256": "361bce372bf37f0f2106a3f9d016a467a54e8e4a9bbc22def0de14606c545f4f"
+      "sha256": "aaf4f72a7cff36b3b9f3517c398d00dd8e939f06d487210f6a79ca9b369ee97a"
     },
     {
       "path": "js/core/visual-utils.js",
@@ -746,8 +741,8 @@
     },
     {
       "path": "service-worker.js",
-      "size": 17588,
-      "sha256": "6ab2fd1cdcd0b3ea7c7c8acd9412d5a7da75596f58a7cd89cd14f946a48924c4"
+      "size": 17546,
+      "sha256": "7a7b7b32b29408cf147924163c8a5285a0dd479de966002dc29abdbb342c63bf"
     },
     {
       "path": "sticky-window.html",

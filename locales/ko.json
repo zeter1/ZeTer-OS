@@ -1537,5 +1537,6 @@
   "security.import.calendar.event.excluded_dates": "{label}: 반복 제외 날짜가 올바르지 않습니다.",
   "security.import.calendar.event.attachments_invalid": "{label}: 이벤트 첨부 파일 목록이 올바르지 않습니다.",
   "security.import.calendar.event.attachment_invalid": "{label}: 이벤트 첨부 파일이 올바르지 않습니다.",
-  "security.import.calendar.event.category_invalid": "{label}: 이벤트 #{index}의 카테고리가 올바르지 않습니다."
+  "security.import.calendar.event.category_invalid": "{label}: 이벤트 #{index}의 카테고리가 올바르지 않습니다.",
+  "security.local_payload_missing": "파일을 사용할 수 없습니다"
 }

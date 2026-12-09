@@ -2,18 +2,6 @@
   "version": 1,
   "python_owners": [
     {
-      "id": "python-google-drive", "title": "Авторизация личного Google Drive", "path": "google_drive_backup.py",
-      "anchors": ["GoogleDriveBackup"], "keywords": ["google", "drive", "oauth", "cloud", "облако", "бэкап"],
-      "js": ["app/js/app.js"],
-      "docs": ["docs/GOOGLE_DRIVE.md", "docs/NATIVE_BRIDGE.md", "docs/TESTING.md"], "smokes": ["tools/smoke_google_drive_backup.py"]
-    },
-    {
-      "id": "python-google-drive-sync", "title": "Обычные файлы Drive и указатель синхронизации", "path": "google_drive_sync.py",
-      "anchors": ["GoogleDriveSync"], "keywords": ["google", "drive", "sync", "cloud", "синхронизация"],
-      "js": ["app/js/core/google-drive-sync-utils.js", "app/js/app.js"],
-      "docs": ["docs/GOOGLE_DRIVE.md", "docs/NATIVE_BRIDGE.md", "docs/TESTING.md"], "smokes": ["tools/smoke_google_drive_backup.py"]
-    },
-    {
       "id": "python-web-prepare", "title": "Прямая загрузка app и целостность веб-кэша", "path": "tools/prepare_web.py",
       "anchors": ["render_manifest", "check_manifest"], "keywords": ["ucoz", "web", "cache", "кэш", "кеш", "Ctrl+F5", "web-release"],
       "js": ["app/js/web-bootstrap.js", "app/service-worker.js", "app/js/core/shell-ui-utils.js"],
@@ -90,14 +78,6 @@
       "state": ["workspace.expenses"],
       "smokes": ["tools/smoke_expenses.js", "tools/smoke_expenses_integration.js", "tools/smoke_expenses_ui.js", "tools/smoke_expenses_edges_ui.js"],
       "manual": "Конфликт ключа лимита/отказ/повтор; подсказки периода/возврата; повтор расхода/дохода с новым ID, недоступной категорией/проектом; вкладки 2×2; Доход/расход/возврат; последовательный ввод ACK/отказ/повтор, недоступная категория/проект; длинные и скрытые категории, переход отчёта в журнал; название стола, компактный обзор; фильтры/CSV, переход сохранённой строки за первой страницей; фокус после Показать ещё и выделение поиска при обновлении второго окна; сравнение месяцев; лимиты: предпросмотр/сохранение/замена/отказ/повтор; stale edit, смена стола/reload; ZIP/recovery/archive; 320/390/760/1400/1920 px, короткое окно, Tab/Shift+Tab и zoom."
-    },
-    {
-      "id": "google-drive-backup", "title": "Архивная интеграция Google Drive (пользовательский экран отключён)", "keywords": ["google", "drive", "cloud", "oauth", "облако", "бэкап"],
-      "js": ["app/js/core/google-drive-sync-utils.js", "app/js/core/cloud-payload-utils.js", "app/js/core/security-ui-utils.js", "app/js/core/security-recovery-utils.js"],
-      "app_anchors": ["googleDriveBackupController", "googleDriveSyncController", "buildFullSecurityBackup"], "css": ["app/css/90-security.css"],
-      "state": ["dedicated IndexedDB google drive preferences", "private per-user DPAPI credentials"],
-      "smokes": ["tools/smoke_google_drive_runtime.js", "tools/smoke_google_drive_sync.js", "tools/smoke_google_drive_backup.py", "tools/smoke_google_drive_ui.js"],
-      "manual": "Legacy интеграция Google Drive сохранена для сопровождения старых данных. В действующем интерфейсе только локальные ZIP-экспорт и ZIP-импорт."
     },
     {
       "id": "mobile-shell", "title": "Мобильный интерфейс и сенсорное управление", "keywords": ["mobile", "телефон", "мобильный", "touch", "safe-area", "свайп"],
@@ -261,10 +241,10 @@
     },
     {
       "id": "security-monitor", "title": "Центр безопасности и монитор storage", "keywords": ["security", "integrity", "monitor", "system metrics", "cpu", "ram", "disk", "restore point", "безопасность", "целостность", "монитор", "процессор", "память", "диск"],
-      "js": ["app/js/core/security-protection-utils.js", "app/js/core/security-utils.js", "app/js/core/security-restore-utils.js", "app/js/core/security-vault-utils.js", "app/js/core/security-recovery-utils.js", "app/js/core/security-ui-utils.js", "app/js/core/monitor-utils.js"],
+      "js": ["app/js/core/security-protection-utils.js", "app/js/core/security-utils.js", "app/js/core/security-restore-utils.js", "app/js/core/security-vault-utils.js", "app/js/core/cloud-payload-utils.js", "app/js/core/security-recovery-utils.js", "app/js/core/security-ui-utils.js", "app/js/core/monitor-utils.js"],
       "app_anchors": ["securityRuntimeController", "renderMonitorApp"], "css": ["app/css/40-app-foundation.css", "app/css/90-security.css"],
       "state": ["storage runtime", "state.security protection policy and journal", "restore points", "integrity snapshot"],
-      "smokes": ["tools/smoke_storage_runtime.js", "tools/smoke_monitor_runtime.js", "tools/smoke_monitor_ui.js", "tools/smoke_export_runtime.js", "tools/smoke_import_runtime.js", "tools/smoke_security_protection.js", "tools/smoke_security_loading.js", "tools/smoke_security_loading_ui.js", "tools/smoke_storage_info.py", "tools/smoke_managed_file_native.py", "tools/smoke_problem_logs.py"],
+      "smokes": ["tools/smoke_storage_runtime.js", "tools/smoke_monitor_runtime.js", "tools/smoke_monitor_ui.js", "tools/smoke_export_runtime.js", "tools/smoke_import_runtime.js", "tools/smoke_security_protection.js", "tools/smoke_security_loading.js", "tools/smoke_security_loading_ui.js", "tools/smoke_storage_info.py", "tools/smoke_managed_file_native.py", "tools/smoke_problem_logs.py", "tools/smoke_cloud_payload.js", "tools/smoke_google_drive_zip_ui.js"],
       "manual": "Открыть Монитор системы с верхней панели; сверить четыре раздела, периоды 1/5/15 минут, разрывы истории, свежесть, 9-секундное подтверждение и 6-секундное восстановление предупреждений, фокус после обновления, ширины 320/390/760/1440, обновление CPU/RAM/диска, ручное обновление, копирование отчёта, открытие data, «Логи проблем», журнал операций и браузерный fallback. В `Логи проблем` проверить latest_run → summary, отсутствие текста/имён тестовых документов и закрытый health. Затем проверить structured security status, manifest/encryption, recovery drill, точки, preflight import, cleanup preview, reset safety, journal, policy и storage pressure."
     },
     {

@@ -1538,5 +1538,6 @@
   "security.import.calendar.event.excluded_dates": "{label}: қайталанудан шығарылған күндер жарамсыз.",
   "security.import.calendar.event.attachments_invalid": "{label}: оқиға тіркемелерінің тізімі жарамсыз.",
   "security.import.calendar.event.attachment_invalid": "{label}: оқиға тіркемесі жарамсыз.",
-  "security.import.calendar.event.category_invalid": "{label}: №{index} оқиғаның санаты жарамсыз."
+  "security.import.calendar.event.category_invalid": "{label}: №{index} оқиғаның санаты жарамсыз.",
+  "security.local_payload_missing": "Файл қолжетімсіз"
 }

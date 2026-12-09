@@ -39,7 +39,7 @@
       return {state:remapReferences(candidate,mapping),mapping};
     }
     async function preserve(branch){const id=crypto.randomUUID();await transaction(['branches'],true,(tx,done)=>{tx.objectStore('branches').put({...branch,id,createdAt:Date.now()},id);done(id);});return id;}
-    async function objectURL(path){const blob=await get(path);if(!blob)throw new Error('Файл ещё не загружен из Google Drive.');const sha=await digest(blob),key=path+'#'+sha;if(!urls.has(key))urls.set(key,URL.createObjectURL(blob));return urls.get(key);}
+    async function objectURL(path){const blob=await get(path);if(!blob)throw new Error(window.ZETER_LOCALIZATION?.t('security.local_payload_missing') || 'Файл недоступен');const sha=await digest(blob),key=path+'#'+sha;if(!urls.has(key))urls.set(key,URL.createObjectURL(blob));return urls.get(key);}
     return {get,stage,preserve,objectURL,close(){for(const url of urls.values())URL.revokeObjectURL(url);urls.clear();}};
   }
   window.ZETER_CLOUD_PAYLOAD_UTILS=Object.freeze({MAX_BYTES,digest,safePath,references,remapReferences,buildVerifiedArchive,createPayloadStore});

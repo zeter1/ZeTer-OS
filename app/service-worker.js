@@ -1,5 +1,5 @@
 const ZETER_CACHE_REVISION = "web-snapshots-1";
-const ZETER_CACHE = "zeter-os-4.0.160-web-snapshots-1";
+const ZETER_CACHE = "zeter-os-4.0.161-web-snapshots-1";
 const ZETER_ASSETS = [
   "./",
   "./index.html",
@@ -111,7 +111,6 @@ const ZETER_ASSETS = [
   "./js/core/security-vault-utils.js",
   "./js/core/security-recovery-utils.js",
   "./js/core/cloud-payload-utils.js",
-  "./js/core/google-drive-sync-utils.js",
   "./js/core/security-ui-utils.js",
   "./js/core/readable-export-utils.js",
   "./js/core/table-utils.js",

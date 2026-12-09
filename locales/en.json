@@ -1538,5 +1538,6 @@
   "security.import.calendar.event.excluded_dates": "{label}: invalid recurrence exceptions.",
   "security.import.calendar.event.attachments_invalid": "{label}: invalid event attachment list.",
   "security.import.calendar.event.attachment_invalid": "{label}: invalid event attachment.",
-  "security.import.calendar.event.category_invalid": "{label}: invalid category for event #{index}."
+  "security.import.calendar.event.category_invalid": "{label}: invalid category for event #{index}.",
+  "security.local_payload_missing": "File unavailable"
 }

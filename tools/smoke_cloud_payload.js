@@ -21,7 +21,7 @@ async function main(){const fake=fakeIndexedDB(),c={window:{},crypto:webcrypto,B
 }
 async function fullApplyRegressions(){
  const context=vm.createContext({window:{ZETER_OS_CONFIG:{BACKUP_IMPORT_MAX_ZIP_ENTRIES:1200,BACKUP_IMPORT_MAX_BYTES:120*1024*1024,BACKUP_IMPORT_MAX_STATE_BYTES:50*1024*1024,ALLOWED_IMAGE_MIME_TYPES:['image/png']}},crypto:webcrypto,Blob,File,Uint8Array,Uint32Array,ArrayBuffer,DataView,TextEncoder,TextDecoder,setTimeout,clearTimeout,btoa,atob,console});
- for(const name of ['asset-utils.js','security-protection-utils.js','cloud-payload-utils.js','google-drive-sync-utils.js','security-recovery-utils.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../app/js/core',name),'utf8'),context);
+ for(const name of ['asset-utils.js','security-protection-utils.js','cloud-payload-utils.js','security-recovery-utils.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../app/js/core',name),'utf8'),context);
  const clone=value=>JSON.parse(JSON.stringify(value)),record=text=>({app:'ZeTer OS',versionNumber:1,state:{fs:{note:{id:'note',type:'note',content:text,x:0}},settings:{}}});
  const incoming={stateRecord:record('cloud'),files:[]};
  async function cancelledWrite(failRollback){let local=record('local').state,primary=clone(local),current=true,writes=0,startWrite,finishWrite,settled=false;const started=new Promise(resolve=>startWrite=resolve),pending=new Promise(resolve=>finishWrite=resolve);
@@ -31,9 +31,9 @@ async function fullApplyRegressions(){
   assert.equal(local.fs.note.content,'local','late cloud state is never published after cancellation');await barrier;assert.equal(settled,true);assert.equal(recovery.isFullApplyActive(),false);
  }
  await cancelledWrite(false);await cancelledWrite(true);
- let local=record('local').state,writes=0;const expected=context.window.ZETER_GOOGLE_DRIVE_SYNC_UTILS.normalizedRecord({app:'ZeTer OS',versionNumber:1,state:clone(local)});local.fs.note.x=77;
- const stale=context.window.ZETER_SECURITY_RECOVERY_UTILS.createRecoveryController({getState:()=>local,nativeMode:()=>true,hasOpenEditors:()=>false,validate:s=>s,migrate:s=>s,createSafetyPoint:async()=>true,readPrimary:async()=>({state:local}),publish:()=>{throw new Error('must not publish');},transaction:job=>job(async()=>{writes++;return {saved:true};})});
- await assert.rejects(stale.applyFullSnapshot({...incoming,expectedLocalRecord:expected}),/после сравнения/);assert.equal(writes,0);assert.equal(local.fs.note.x,77,'baseline changed between collect and locked apply is preserved');
+ let local=record('local').state,writes=0;
+ const stale=context.window.ZETER_SECURITY_RECOVERY_UTILS.createRecoveryController({getState:()=>local,nativeMode:()=>true,hasOpenEditors:()=>false,prepareApply:async()=>{local.fs.note.x=77;},validate:s=>s,migrate:s=>s,createSafetyPoint:async()=>true,readPrimary:async()=>({state:local}),publish:()=>{throw new Error('must not publish');},transaction:job=>job(async()=>{writes++;return {saved:true};})});
+ await assert.rejects(stale.applyFullSnapshot(incoming),/Локальные данные изменились/);assert.equal(writes,0);assert.equal(local.fs.note.x,77,'baseline changed between collect and locked apply is preserved');
  let primary=clone(local),refusePreparation=true,preparations=0;writes=0;
  const prepared=context.window.ZETER_SECURITY_RECOVERY_UTILS.createRecoveryController({getState:()=>local,nativeMode:()=>true,hasOpenEditors:()=>false,validate:s=>s,migrate:s=>s,createSafetyPoint:async()=>true,readPrimary:async()=>({state:clone(primary)}),
   prepareIncoming:async candidate=>{preparations++;assert.equal(local.fs.note.content,'local','preparation cannot publish candidate');candidate.fs.note.x=144;candidate.fs.root={id:'root',type:'folder',systemRole:'explorerRoot'};if(refusePreparation)throw new Error('prepare refused');return candidate;},

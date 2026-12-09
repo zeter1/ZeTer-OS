@@ -176,7 +176,6 @@ REQUIRED_SCRIPT_ORDER = (
     "js/core/security-restore-utils.js",
     "js/core/security-vault-utils.js",
     "js/core/cloud-payload-utils.js",
-    "js/core/google-drive-sync-utils.js",
     "js/core/security-recovery-utils.js",
     "js/core/security-ui-utils.js",
     "js/core/readable-export-utils.js",
@@ -1051,12 +1050,6 @@ def check_native_bridge_contract() -> list[CheckResult]:
     js_source = "\n".join(read_text(path) for path in sorted((APP_DIR / "js").rglob("*.js")) if path != probe_script)
     js_calls = set(re.findall(r"(?:nativeStorageCall|callNative|nativeCall)\(\s*['\"]([a-z][a-z0-9_]+)['\"]", js_source))
     js_calls.update(re.findall(r"pywebview\?\.api\?\.([a-z][a-z0-9_]+)", js_source))
-    # This adapter receives nativeStorageCall and dispatches through local wrappers.
-    # Scope wrapper matching to its source and Drive API prefix; unrelated call()/invoke()
-    # functions elsewhere must not conceal an unused native method.
-    drive_adapter = APP_DIR.parent / "legacy" / "google-drive" / "google-drive-backup-utils.js"
-    if drive_adapter.exists():
-        js_calls.update(re.findall(r"\b(?:invoke|call)\(\s*['\"](google_drive_[a-z0-9_]+)['\"]", read_text(drive_adapter)))
     failures: list[str] = []
     if probe_script.exists():
         probe_source = read_text(probe_script)
@@ -1072,8 +1065,7 @@ def check_native_bridge_contract() -> list[CheckResult]:
         )
     # Preserved only for data-recovery compatibility with older installations.
     # ZIP mode deliberately never invokes the legacy D1 sync/preserve methods.
-    legacy_readonly_compat = {"google_drive_sync_diagnostic", "google_drive_sync_preserve"}
-    unused = python_methods - js_calls - legacy_readonly_compat
+    unused = python_methods - js_calls
     unknown = js_calls - python_methods
     if unused or unknown:
         failures.append(
@@ -1348,9 +1340,6 @@ def check_python_syntax() -> list[CheckResult]:
         UPDATE_FEED_SMOKE,
         PROBLEM_LOGS_MODULE,
         PROJECT_ROOT / "security_backup.py",
-        PROJECT_ROOT / "google_drive_backup.py",
-        PROJECT_ROOT / "google_drive_sync.py",
-        PROJECT_ROOT / "tools/smoke_google_drive_backup.py",
         PROJECT_ROOT / "tools/smoke_security_backup.py",
         PROJECT_ROOT / "tools/smoke_storage_info.py",
         PROJECT_ROOT / "tools/smoke_calendar_exports.py",
@@ -1575,7 +1564,6 @@ def run_checks(strict_node: bool) -> list[CheckResult]:
     checks.extend(check_native_smoke(strict_node=strict_node, smoke=PROJECT_ROOT / "tools/smoke_runtime_capabilities.py", key="python.runtime_capabilities_smoke"))
     checks.extend(check_native_smoke(strict_node=strict_node))
     checks.extend(check_native_smoke(strict_node=strict_node, smoke=PROJECT_ROOT / "tools/smoke_security_backup.py", key="python.security_backup_smoke"))
-    checks.extend(check_native_smoke(strict_node=strict_node, smoke=PROJECT_ROOT / "tools/smoke_google_drive_backup.py", key="python.google_drive_smoke"))
     checks.extend(check_native_smoke(strict_node=strict_node, smoke=PROJECT_ROOT / "tools/smoke_storage_info.py", key="python.storage_info_smoke"))
     checks.extend(check_native_smoke(strict_node=strict_node, smoke=DESKTOP_BACKUP_SMOKE, key="python.desktop_backup_smoke"))
     checks.extend(check_native_smoke(strict_node=strict_node, smoke=PROJECT_ROOT / "tools/smoke_document_native.py", key="python.document_smoke"))

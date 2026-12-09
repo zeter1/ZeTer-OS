@@ -41,7 +41,7 @@ async function runSystemNotificationsSmoke({ chromium, startPreview, outputDir, 
       if (!url.startsWith(preview.url)) return route.abort();
       if (new URL(url).pathname === "/js/app.js") {
         const source = fs.readFileSync(path.join(root, "app/js/app.js"), "utf8");
-        const anchor = "  driveIncomingUiController = notificationUiUtils.createDriveIncomingController({";
+        const anchor = "  function automationStateForCurrentWorkspace() {";
         assert.ok(source.includes(anchor));
         return route.fulfill({ contentType: "application/javascript", body: seed + source.replace(anchor, "  window.__createNotificationFixture = addNotification; window.__readNotificationFixture = () => JSON.parse(JSON.stringify(state));\n" + anchor) });
       }

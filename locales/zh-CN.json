@@ -1537,5 +1537,6 @@
   "security.import.calendar.event.excluded_dates": "{label}：重复排除日期无效。",
   "security.import.calendar.event.attachments_invalid": "{label}：事件附件列表无效。",
   "security.import.calendar.event.attachment_invalid": "{label}：事件附件无效。",
-  "security.import.calendar.event.category_invalid": "{label}：事件 #{index} 的类别无效。"
+  "security.import.calendar.event.category_invalid": "{label}：事件 #{index} 的类别无效。",
+  "security.local_payload_missing": "文件不可用"
 }

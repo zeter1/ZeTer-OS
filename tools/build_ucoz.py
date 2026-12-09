@@ -295,6 +295,7 @@ def validate_resources(files: dict[str, bytes]) -> None:
 
 
 def collect_app(root: Path) -> dict[str, bytes]:
+    root = root.resolve(strict=True)
     app = root / "app"
     if _is_link_like(app) or not app.is_dir():
         raise ReleaseBuildError("app должна быть обычной папкой проекта.")

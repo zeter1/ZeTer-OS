@@ -256,7 +256,7 @@
       actionBusy=true;fullApplying=true;let lease=null,committed=false,committedPaths=[],retainUnknownLease=false,finishFullApply;
       fullApplySettled=new Promise(resolve=>{finishFullApply=resolve;});
       const before=clone(getState()),fingerprint=JSON.stringify(before);
-      const assertCurrent=()=>{if(!isCurrent())throw Object.assign(new Error('Подключение изменилось. Применение отменено.'),{cancelled:true});if(fingerprint!==JSON.stringify(getState())||options.hasOpenEditors?.())throw new Error('Локальные данные изменились. Повтори синхронизацию после закрытия редакторов.');if(snapshot.expectedLocalRecord){const api=window.ZETER_GOOGLE_DRIVE_SYNC_UTILS,record={app:'ZeTer OS',versionNumber:snapshot.expectedLocalRecord.versionNumber,state:getState()};if(api.canonical(api.normalizedRecord(record))!==api.canonical(snapshot.expectedLocalRecord))throw new Error('Локальные данные изменились после сравнения с облаком. Повтори синхронизацию.');}};
+      const assertCurrent=()=>{if(!isCurrent())throw Object.assign(new Error('Подключение изменилось. Применение отменено.'),{cancelled:true});if(fingerprint!==JSON.stringify(getState())||options.hasOpenEditors?.())throw new Error('Локальные данные изменились. Повтори синхронизацию после закрытия редакторов.');};
       options.setLocked?.(true);
       try {
         await options.prepareApply?.();assertCurrent();

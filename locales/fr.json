@@ -1539,5 +1539,6 @@
   "security.import.calendar.event.excluded_dates": "{label} : exceptions de récurrence non valides.",
   "security.import.calendar.event.attachments_invalid": "{label} : liste des pièces jointes à l’événement non valide.",
   "security.import.calendar.event.attachment_invalid": "{label} : pièce jointe à l’événement non valide.",
-  "security.import.calendar.event.category_invalid": "{label} : catégorie de l’événement n° {index} non valide."
+  "security.import.calendar.event.category_invalid": "{label} : catégorie de l’événement n° {index} non valide.",
+  "security.local_payload_missing": "Fichier indisponible"
 }

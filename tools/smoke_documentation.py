@@ -109,49 +109,46 @@ class DocumentationSmoke(unittest.TestCase):
             app = root / "app"
             core = app / "js/core"
             core.mkdir(parents=True)
-            legacy = root / "legacy" / "google-drive"
-            legacy.mkdir(parents=True)
-            (legacy / "google-drive-backup-utils.js").write_text(adapter_source, encoding="utf-8")
-            (core / "unrelated.js").write_text(unrelated_source, encoding="utf-8")
+            (core / "unrelated.js").write_text(adapter_source + "\n" + unrelated_source, encoding="utf-8")
             entry = root / "native.py"
             entry.write_text(
                 "class NativeStorageApi:\n"
-                "    def google_drive_status(self): pass\n"
-                "    def google_drive_sync_preferences(self): pass\n"
+                "    def fixture_status(self): pass\n"
+                "    def fixture_preferences(self): pass\n"
                 "    def _ok(self): return {'ok': True}\n"
                 "    def _error(self): return {'ok': False, 'error': 'fixture'}\n",
                 encoding="utf-8",
             )
             document = root / "NATIVE_BRIDGE.md"
             document.write_text(
-                "| `google_drive_status()` / `google_drive_sync_preferences(payload?)` | fixture |\n",
+                "| `fixture_status()` / `fixture_preferences(payload?)` | fixture |\n",
                 encoding="utf-8",
             )
             with patch.object(checker, "APP_DIR", app), patch.object(checker, "PYTHON_ENTRY", entry), patch.object(checker, "NATIVE_BRIDGE_MD", document):
                 return checker.check_native_bridge_contract()[0]
 
-    def test_native_bridge_grouped_docs_and_real_drive_adapters(self):
-        result = self.check_native_fixture("invoke('google_drive_status'); call('google_drive_sync_preferences');")
+    def test_native_bridge_grouped_docs_and_real_calls(self):
+        result = self.check_native_fixture("nativeCall('fixture_status'); nativeCall('fixture_preferences');")
         self.assertEqual(result.status, "OK", result.message)
 
-    def test_native_bridge_unknown_drive_adapter_call_is_rejected(self):
+    def test_native_bridge_unknown_call_is_rejected(self):
         result = self.check_native_fixture(
-            "invoke('google_drive_status'); call('google_drive_sync_preferences'); invoke('google_drive_unknown');"
+            "nativeCall('fixture_status'); nativeCall('fixture_preferences'); nativeCall('fixture_unknown');"
         )
         self.assertEqual(result.status, "FAIL", result.message)
-        self.assertIn("unknown calls=['google_drive_unknown']", result.message)
+        self.assertIn("unknown calls=['fixture_unknown']", result.message)
 
-    def test_native_bridge_unused_drive_api_stays_rejected(self):
-        result = self.check_native_fixture("invoke('google_drive_status');")
+    def test_native_bridge_unused_api_stays_rejected(self):
+        result = self.check_native_fixture("nativeCall('fixture_status');")
         self.assertEqual(result.status, "FAIL", result.message)
-        self.assertIn("unused API=['google_drive_sync_preferences']", result.message)
+        self.assertIn("unused API=['fixture_preferences']", result.message)
 
     def test_unrelated_wrapper_does_not_count_as_native_api_call(self):
         result = self.check_native_fixture(
-            "invoke('google_drive_status');", "call('google_drive_sync_preferences');"
+            "nativeCall('fixture_status');", "call('fixture_preferences');"
         )
         self.assertEqual(result.status, "FAIL", result.message)
-        self.assertIn("unused API=['google_drive_sync_preferences']", result.message)
+        self.assertIn("unused API=['fixture_preferences']", result.message)
 
 
 if __name__ == "__main__":

@@ -1538,5 +1538,6 @@
   "security.import.calendar.event.excluded_dates": "{label}: ungültige Ausnahmen für die Wiederholung.",
   "security.import.calendar.event.attachments_invalid": "{label}: ungültige Liste der Ereignisanhänge.",
   "security.import.calendar.event.attachment_invalid": "{label}: ungültiger Ereignisanhang.",
-  "security.import.calendar.event.category_invalid": "{label}: ungültige Kategorie für Ereignis Nr. {index}."
+  "security.import.calendar.event.category_invalid": "{label}: ungültige Kategorie für Ereignis Nr. {index}.",
+  "security.local_payload_missing": "Datei nicht verfügbar"
 }

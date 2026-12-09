@@ -21,8 +21,6 @@ RELEASE_ROOT_FILES = (
     "problem_logs.py",
     "document_converter.py",
     "security_backup.py",
-    "google_drive_backup.py",
-    "google_drive_sync.py",
     "app_updater.py",
     "update_runner.py",
     "requirements.txt",

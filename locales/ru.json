@@ -1540,5 +1540,6 @@
   "security.import.calendar.event.excluded_dates": "{label}: неверные исключения повторения.",
   "security.import.calendar.event.attachments_invalid": "{label}: неверный список вложений события.",
   "security.import.calendar.event.attachment_invalid": "{label}: неверное вложение события.",
-  "security.import.calendar.event.category_invalid": "{label}: неверная категория события #{index}."
+  "security.import.calendar.event.category_invalid": "{label}: неверная категория события #{index}.",
+  "security.local_payload_missing": "Файл недоступен"
 }

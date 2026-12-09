@@ -1539,5 +1539,6 @@
   "security.import.calendar.event.excluded_dates": "{label}: excepciones de repetición no válidas.",
   "security.import.calendar.event.attachments_invalid": "{label}: lista de archivos adjuntos al evento no válida.",
   "security.import.calendar.event.attachment_invalid": "{label}: archivo adjunto al evento no válido.",
-  "security.import.calendar.event.category_invalid": "{label}: categoría del evento n.º {index} no válida."
+  "security.import.calendar.event.category_invalid": "{label}: categoría del evento n.º {index} no válida.",
+  "security.local_payload_missing": "Archivo no disponible"
 }

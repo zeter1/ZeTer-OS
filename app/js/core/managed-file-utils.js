@@ -813,7 +813,7 @@
         if(!nativeMode()){
           const store=options.getBrowserPayloadStore?.();
           if(!store)throw new Error('Синхронизированные файлы ещё недоступны.');
-          const blob=await store.get(normalized.managedPath);if(!blob)throw new Error('Файл ещё не загружен из Google Drive.');
+          const blob=await store.get(normalized.managedPath);if(!blob)throw new Error(window.ZETER_LOCALIZATION?.t('security.local_payload_missing') || 'Файл недоступен');
           const url=await store.objectURL(normalized.managedPath),link=documentRef.createElement('a');link.href=url;link.download=normalized.name;link.rel='noopener';link.click();
           if(['doc','docx'].includes(normalized.extension))toast('Документ скачан','Открой его в Word или совместимом приложении. Редактирование Word в браузере пока недоступно.');
           return true;
