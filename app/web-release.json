@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "runtime": 1,
-  "version": "4.0.139",
-  "build": "dc88ad8c9fe07def626a477aa3e18e1b6157f383dea7a9b1feb10f6b4f327dcc",
+  "version": "4.0.140",
+  "build": "9ccee2e6aab04594d06c3115e6890e2e78f1ad41ecdd04f6a61c79c5904b1497",
   "files": [
     {
       "path": "assets/1.png",
@@ -687,7 +687,7 @@
     {
       "path": "js/core/version.js",
       "size": 37,
-      "sha256": "872ce7589658cb7554f09530bd995db5fa7836592e1b469096479ce7b58ee05b"
+      "sha256": "fc4a39c5c0b72dd552dd69f1e8c3faf988bcadbfa0b5c7c5a6e9ee2f852c8777"
     },
     {
       "path": "js/core/visual-utils.js",
@@ -742,7 +742,7 @@
     {
       "path": "service-worker.js",
       "size": 17551,
-      "sha256": "ea3a93652c6bc5f6f1e64f86c9a969c4c9b9c88c928a268dc4f7c792de3a9b57"
+      "sha256": "79d6611c5a2899f3098db77b274d757234f3d54509479d957638d7a5002a34a1"
     },
     {
       "path": "sticky-window.html",
