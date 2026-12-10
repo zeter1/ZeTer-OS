@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 const { webcrypto } = require("node:crypto");
-const root = "https://fixture.test/portfolio/ZeTerOS/";
+const root = "https://fixture.test/zeteros/";
 const workerSource = fs.readFileSync(require("node:path").join(__dirname, "../app/service-worker.js"), "utf8");
 const stores = new Map();
 const key = value => new URL(typeof value === "string" ? value : value.url, root).href;

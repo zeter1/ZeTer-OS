@@ -493,7 +493,7 @@ def build_runtime_patch(source_archive: Path, output_dir: Path) -> UcozResult:
     destination = output_directory(PROJECT_ROOT, output_dir)
     plan = {"schema": 1, "mode": "runtime-only", "version": version, "build": build,
         "runtime": WEB_RUNTIME_VERSION, "source_archive_sha256": hashlib.sha256(source_bytes).hexdigest(),
-        "site_directory": "/portfolio/ZeTerOS/", "release_json_must_remain_unchanged": True,
+        "site_directory": "/zeteros/", "release_json_must_remain_unchanged": True,
         "uploads": [{"path": "service-worker.js", "local": str(destination / "service-worker.js"),
             "size": len(worker), "sha256": hashlib.sha256(worker).hexdigest()}]}
     outputs = {"service-worker.js": worker,

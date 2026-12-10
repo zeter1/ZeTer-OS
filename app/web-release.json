@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "runtime": 1,
-  "version": "4.0.161",
-  "build": "dadca1fb4ad4041d1e30ade70837f7263263ff6e9beb02034f58244fed551174",
+  "version": "4.0.162",
+  "build": "a0717ac7237c112ad6e713982a5b29ba2245dfdaaf59bef6cacb2f7d69f1e0b6",
   "files": [
     {
       "path": "assets/1.png",
@@ -206,8 +206,8 @@
     },
     {
       "path": "js/core/about-ui-utils.js",
-      "size": 12422,
-      "sha256": "ff2a79d3dc41783265409c5919beceb52c5263ed0538f6b1055e05242d5c746e"
+      "size": 12423,
+      "sha256": "ef0a1f4c0a3ad5114e94786490ed52183ba98f64bb358d2a9b1eda9ed98d8281"
     },
     {
       "path": "js/core/app-catalog.js",
@@ -687,7 +687,7 @@
     {
       "path": "js/core/version.js",
       "size": 37,
-      "sha256": "aaf4f72a7cff36b3b9f3517c398d00dd8e939f06d487210f6a79ca9b369ee97a"
+      "sha256": "9f42f83e4550b17b198f4f14d9ae134a0fd792aa8f69144ad5b8bbe5e32821fe"
     },
     {
       "path": "js/core/visual-utils.js",
@@ -742,7 +742,7 @@
     {
       "path": "service-worker.js",
       "size": 17546,
-      "sha256": "7a7b7b32b29408cf147924163c8a5285a0dd479de966002dc29abdbb342c63bf"
+      "sha256": "b731762d1364964646c3cbc3915521f3fced5d280af23d2cc3d3b4cb7d5904e9"
     },
     {
       "path": "sticky-window.html",

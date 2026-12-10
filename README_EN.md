@@ -6,7 +6,9 @@
 
 The project combines a Python desktop shell with a modular web interface and focuses on local data storage, backup, recovery, and understandable architecture.
 
-🌐 **Web version:** https://dkl.do.am/zeteros/index.html
+🌐 **Web version:** https://dkoles.com/zeteros/index.html
+
+**Important:** browser data is origin-specific. When moving from the old domain, use the built-in export and import; do not clear the old storage.
 
 ## What the project demonstrates
 
@@ -38,7 +40,7 @@ The project combines a Python desktop shell with a modular web interface and foc
 
 To inspect the interface and main features, open:
 
-**https://dkl.do.am/zeteros/index.html**
+**https://dkoles.com/zeteros/index.html**
 
 ### Option 2 — local desktop version
 

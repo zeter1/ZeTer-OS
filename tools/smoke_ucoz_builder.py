@@ -101,7 +101,7 @@ class UcozBuildTests(unittest.TestCase):
         code = r'''
 const vm=require("node:vm"), assert=require("node:assert/strict"), fs=require("node:fs");
 const code=fs.readFileSync(0,"utf8");
-for(const folder of ["/portfolio/ZeTerOS/", "/other/path/", "/"]){
+for(const folder of ["/zeteros/", "/portfolio/ZeTerOS/", "/other/path/", "/"]){
  for (const id of ["v9-8-7-aaaaaaaaaaaaaaaa", "v0123456789abcd"]) {
  const release=folder+"releases/"+id+"/";
  const base={href:"./"}, state={saved:"unchanged"}; let changed;
@@ -221,14 +221,14 @@ for(const folder of ["/portfolio/ZeTerOS/", "/other/path/", "/"]){
 const vm = require("node:vm");
 const fs = require("node:fs");
 const assert = require("node:assert/strict");
-const base = "https://example.test/portfolio/ZeTerOS/";
+const base = "https://example.test/zeteros/";
 const buildA = "v9-8-7-aaaaaaaaaaaaaaaa", buildB = "v9-8-7-bbbbbbbbbbbbbbbb";
 const entryA = new URL("releases/" + buildA + "/index.html", base).href;
 const entryB = new URL("releases/" + buildB + "/index.html", base).href;
 let offline = false;
 const sandbox = { URL, Request, Response, Date, Math, Set, console,
   self: { registration: { scope: base }, addEventListener() {} },
-  caches: { keys: async () => ["zeter-ucoz-/portfolio/ZeTerOS/-" + buildA],
+  caches: { keys: async () => ["zeter-ucoz-/zeteros/-" + buildA],
     open: async () => ({ match: async req => {
       const key = typeof req === "string" ? req : req.url;
       if (key.endsWith(".ucoz-complete")) return new Response(buildA);
