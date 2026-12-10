@@ -25,7 +25,7 @@ async function runWebCacheSmoke({ chromium, outputDir } = {}) {
   const requests = [], results = [], errors = [], diagnostics = [];
   const server = http.createServer((request, response) => {
     const url = new URL(request.url, "http://localhost");
-    const prefix = "/portfolio/ZeTerOS/";
+    const prefix = "/zeteros/";
     if (!["GET", "HEAD"].includes(request.method) || !url.pathname.startsWith(prefix)) { response.writeHead(404); response.end(); return; }
     const name = url.pathname.slice(prefix.length) || "index.html";
     requests.push({path: name, query: url.search});
@@ -41,11 +41,11 @@ async function runWebCacheSmoke({ chromium, outputDir } = {}) {
     response.end(request.method === "HEAD" ? undefined : bytes);
   });
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
-  const target = `http://127.0.0.1:${server.address().port}/portfolio/ZeTerOS/index.html`;
+  const target = `http://127.0.0.1:${server.address().port}/zeteros/index.html`;
   let browser;
   const ready = async (page, version) => {
     await page.waitForFunction(expected => window.ZETER_OS_VERSION === expected && document.querySelector("#boot")?.classList.contains("done"), version, {timeout: 120000});
-    assert.equal(new URL(page.url()).pathname, "/portfolio/ZeTerOS/index.html");
+    assert.equal(new URL(page.url()).pathname, "/zeteros/index.html");
     assert.equal(await page.evaluate(() => Boolean(navigator.serviceWorker.controller)), true);
   };
   try {

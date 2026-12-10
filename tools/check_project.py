@@ -1532,6 +1532,13 @@ def check_problem_logs_smoke(strict_node: bool) -> list[CheckResult]:
 def run_checks(strict_node: bool) -> list[CheckResult]:
     checks: list[CheckResult] = []
     checks.extend(check_required_files())
+    try:
+        from check_web_url import scan as scan_web_urls
+        obsolete = scan_web_urls(PROJECT_ROOT)
+        checks.append(fail("web.canonical_url", "; ".join(obsolete)) if obsolete
+                      else ok("web.canonical_url", "no obsolete web destinations"))
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
+        checks.append(fail("web.canonical_url", str(exc)))
     checks.extend(check_required_docs())
     checks.extend(check_docs_inventory())
     checks.extend(check_docs_links())
