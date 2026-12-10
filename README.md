@@ -256,6 +256,8 @@ node tools/run_smokes.js
 .\check_project.cmd --strict-node --no-pause
 ~~~
 
+**Контроль веб-адреса:** `python -B tools/check_web_url.py` проверяет актуальные исходники и документацию, в том числе в CI. Не публикуйте старые копии из `work/` и `dist/`; это локальные архивы, а не источник для новых коммитов.
+
 В [CI GitHub Actions](https://github.com/zeter1/ZeTer-OS/actions/workflows/ci.yml) на Windows выполняются компиляция Python и строгая проверка структуры/контрактов. **Нативная упаковка EXE запускается отдельно** (ручной `workflow_dispatch` или коммит со специальной меткой `[package]`); обычное изменение README не публикует релиз.
 
 | Что собрать | Инструмент | Результат |
